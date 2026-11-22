@@ -49,7 +49,7 @@ class ScoreboardTest {
         assertEquals("DID_NOT_RUN", score(reasoned, Status.ERROR).status());
     }
 
-    /** The committed register has the header row only, so the command scores the two correct receivers alone. */
+    /** The committed register has the header row only, so the command scores the correct receiver alone. */
     @Test
     void theCommandFindsNoFalseAlarmsOnTheRealCatalogueAndWritesWhatItPrints(@TempDir Path dir) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -59,8 +59,8 @@ class ScoreboardTest {
         String printed = bytes.toString(StandardCharsets.UTF_8);
         int checks = CheckCatalogue.receiverChecks().size();
         assertEquals(List.of("scoreboard round 0, checks frozen at abc1234, " + checks + " checks",
-                "0 planted items are registered", "correct receiver reference: 0 false alarms (status SURVIVED)",
-                "correct receiver alternate: 0 false alarms (status SURVIVED)"), printed.lines().toList());
+                "0 planted items are registered", "correct receiver reference: 0 false alarms (status SURVIVED)"),
+                printed.lines().toList());
         assertEquals(printed, Files.readString(file, StandardCharsets.UTF_8));
     }
 }

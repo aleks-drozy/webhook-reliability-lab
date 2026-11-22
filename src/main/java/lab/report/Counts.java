@@ -25,8 +25,9 @@ public final class Counts {
         LineCounter.Totals t = LineCounter.count(repoRoot);
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.ROOT,
-                "Java lines (non-blank, non-comment, src/main plus src/test): %d in %d files (cap %d)",
-                t.codeLines(), t.files(), LineCounter.MAX_TOTAL_LINES));
+                "Java lines (non-blank, non-comment, src/main plus src/test): %d in %d files "
+                + "(cap %d, the spec's cap is %d)", t.codeLines(), t.files(), LineCounter.MAX_TOTAL_LINES,
+                LineCounter.SPEC_TOTAL_LINES));
         sb.append('\n');
         sb.append(String.format(Locale.ROOT, "Longest line: %d characters at %s (limit %d)",
                 t.longestLine(), t.longestLineAt(), LineCounter.MAX_LINE_LENGTH));

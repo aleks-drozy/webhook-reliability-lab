@@ -31,7 +31,8 @@ missing or malformed header                                1490  4xx     1490 of
 
 - Java with no runtime dependency, and test automation with JUnit 5.
 - A simulator with fault injection: a seeded sender delivers signed webhooks, then misbehaves on purpose.
-- Mock receivers: two correct receivers built in two different ways, judged by the same checks.
+- Mock receivers: a correct reference receiver, judged by the same checks that score the receivers broken on
+  purpose.
 - Webhooks: the signature is checked on the raw request bytes, under two timestamped signature schemes.
 - Duplicate deliveries, which is what retries cause, plus twin events and out-of-order arrival.
 - Idempotency: an idempotency key store with one named check per rule.
@@ -56,7 +57,7 @@ the receivers broken on purpose, the idempotency rules and a loopback HTTP run, 
 the report in a browser.
 
 Other commands, each run as `java src/main/java/lab/Main.java <command>`: `vectors` (every signature vector
-against both correct receivers), `idempotency`, `scoreboard`, `probe` (loopback only), `counts`, `sample`,
+against the reference receiver), `idempotency`, `scoreboard`, `probe` (loopback only), `counts`, `sample`,
 `trace` (writes `evidence/traceability.csv`) and `report`.
 
 The Python file is a second implementation in Python of the signature check. It recomputes every vector with its
@@ -69,15 +70,15 @@ differ.
 
 <!-- numbers:start -->
 ```text
-Java lines (non-blank, non-comment, src/main plus src/test): 4714 in 93 files (cap 4000)
+Java lines (non-blank, non-comment, src/main plus src/test): 4639 in 92 files (cap 4850, the spec's cap is 4000)
 Longest line: 120 characters at src/main/java/lab/check/RuleChecks.java:35 (limit 120)
 Largest class: 178 lines in src/main/java/lab/sender/FaultSchedule.java (limit 200)
 Checks in the catalogue: 21 receiver checks and 7 idempotency checks; vector rows: 34; planted items registered: 0
 ```
 <!-- numbers:end -->
 
-The Java line count is above the cap at this commit. `DECISIONS.md` (module 8) records the figures and what is
-left for the decision.
+The block shows two caps. The repo does not fit under the spec's cap even after the whole cut order, so the
+build enforces a higher one. That is a recorded deviation for Alex to confirm or reverse (`DECISIONS.md` Z3).
 
 ## What it checks
 
@@ -112,10 +113,12 @@ the tolerance. A JUnit test pins the file's SHA-256.
 
 ## How the lab itself was tested
 
-- Negative controls: two correct receivers, built in two different ways, run every check. The demo and
+- Negative control: one correct receiver, the reference receiver, runs every check. The demo and
   `scoreboard` print their false alarms.
 - Positive controls: receivers broken on purpose, one fault each. The scoreboard engine that scores them exists.
-  At this commit no planted item is registered yet, so the scoreboard scores the two correct receivers alone.
+  At this commit no planted item is registered yet, so the scoreboard scores the correct receiver alone.
+- There is one negative control, not two. A second correct receiver, built a different way, was the last item
+  of the cut order and was removed (see `DECISIONS.md` Z2).
 - The checks were frozen at the local tag `checks-frozen` before any planted receiver was written. Tags are
   local and can be moved, so they show tag order only.
 - The planted receivers are to be written after the checks were frozen (tag order), by a separate agent that
@@ -139,7 +142,8 @@ the tolerance. A JUnit test pins the file's SHA-256.
 For one-off event types, keying on type and object id is a provider's own advice, and the lab does the same thing.
 The planted fault is using that key for every type, including ones that repeat.
 
-Where a provider documents no stable event id, only the idempotent-effects receiver applies.
+Where a provider documents no stable event id, a receiver that relies on idempotent effects alone is the
+relevant one. That receiver was cut, so the no-event-id case is not covered.
 
 The full per-provider table for R4, R5, R6 and R13 is in `RULES.md`.
 
@@ -182,6 +186,8 @@ Built against the public API docs. Not affiliated with or endorsed by any provid
 - Probing an endpoint that is not on loopback. That is a next step: the probe refuses any other host.
 - The `serve` command, which would start the reference receiver on loopback. It was cut (`DECISIONS.md` F2).
 - Planted idempotency stores. None were written: they were the first item of the cut order.
+- A second correct receiver that keeps no event id set (the no-event-id case). It was the last item of the cut
+  order.
 - The report page holds the console report only. The separate tables are in `RULES.md`.
 
 ## CI

@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import lab.receiver.AlternateReceiver;
 import lab.receiver.Decision;
 import lab.receiver.Delivery;
 import lab.receiver.ReferenceReceiver;
@@ -20,11 +19,11 @@ class SeededInvariantsTest {
 
     private static final int SEEDS = 300;
     private static final Map<String, ReceiverFactory> CORRECT =
-            Map.of("reference", ReferenceReceiver::new, "alternate", AlternateReceiver::new);
+            Map.of("reference", ReferenceReceiver::new);
 
     /** Each failure is listed with the receiver, the scheme and the message, which starts with the seed. */
     @Test
-    void bothCorrectReceiversPassI1ToI6For300SeedsUnderBothSchemes() {
+    void theCorrectReceiverPassesI1ToI6For300SeedsUnderBothSchemes() {
         List<String> failures = new ArrayList<>();
         for (SignatureScheme scheme : Schemes.all()) {
             for (Map.Entry<String, ReceiverFactory> receiver : CORRECT.entrySet()) {

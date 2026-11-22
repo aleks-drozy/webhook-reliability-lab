@@ -35,7 +35,7 @@ import lab.sig.SignatureScheme;
 /**
  * The demo's console report, in the order of spec section 10: header, fault matrix, invariants, receivers broken
  * on purpose, idempotency rules and the loopback HTTP run. Every figure comes from a run made while it is built.
- * The report is clean when both correct receivers pass everything, and the demo exits 1 when it is not.
+ * The report is clean when every correct receiver passes everything, and the demo exits 1 when it is not.
  */
 public final class ConsoleReport {
 

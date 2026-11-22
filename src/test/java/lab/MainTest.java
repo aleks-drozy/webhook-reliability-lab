@@ -55,7 +55,6 @@ class MainTest {
         assertTrue(rows(printed, FaultKind.DUPLICATE_INSIDE_TOLERANCE).get(0).contains(" 2xx "), printed);
         assertTrue(rows(printed, FaultKind.STALE_REPLAY).get(0).contains(" 4xx "), printed);
         assertTrue(printed.contains("reference receiver: no violation found in 3 seeded runs, 0 false alarms\n"));
-        assertTrue(printed.contains("alternate receiver: no violation found in 3 seeded runs, 0 false alarms\n"));
         assertTrue(printed.contains("reference receiver on port ") && printed.contains(": 7 of 7 probe cases"));
         // Parts 2, 4 and 6 need a planted receiver, and none is registered yet.
         long matrixRows = printed.lines().filter(line -> line.endsWith("  not registered yet")).count();

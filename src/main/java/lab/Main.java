@@ -12,7 +12,6 @@ import lab.check.IdemChecks;
 import lab.check.VectorChecks;
 import lab.http.Probe;
 import lab.planted.Scoreboard;
-import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
 import lab.report.ConsoleReport;
 import lab.report.Counts;
@@ -71,7 +70,7 @@ public final class Main {
             return IdemChecks.print(out);
         }
         if (args[0].equals("vectors")) {
-            return VectorChecks.print(out, List.of(ReferenceReceiver::new, AlternateReceiver::new));
+            return VectorChecks.print(out, List.of(ReferenceReceiver::new));
         }
         if (List.of("demo", "scoreboard", "probe").contains(args[0])) {
             return withOptions(args, out, env);

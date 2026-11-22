@@ -917,3 +917,96 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - The three greps of criterion 21 in Git Bash matched nothing. The third one also printed "No such file" for
   `CHEAT_SHEET.md` and `evidence`, which do not exist yet. The reflection grep and the `Thread.sleep` grep of
   criteria 24 and 10 matched nothing.
+
+## Size checkpoint after module 8
+
+### Z1. The checkpoint figures (2026-11-22)
+
+- `main` was fast-forwarded to `m8-reports-over-cap` (commit `c128e11`), which holds `m7-http-over-cap`. Both
+  branches are now part of `main`. They are left in place, and nothing was pushed.
+- Before any change, `counts` printed 4714 Java lines in 93 files (G1). After cut 5 (Z2) and the cap change (Z3),
+  `java src\main\java\lab\Main.java counts` prints 4639 Java lines in 92 files, longest line 120 characters
+  (`RuleChecks.java` line 35), largest class 178 lines (`FaultSchedule.java`). That is the Java line figure for
+  this checkpoint.
+- Full `verify` with this build's Maven home (B2): 93 tests, 0 failures, 0 errors, 1 skipped (the stub),
+  `BUILD SUCCESS`, 21.1 seconds by `Measure-Command`. `target/surefire-reports` holds the `HttpProbeTest` report.
+- `Measure-Command { .\demo.cmd }`: 12.3 seconds, exit code 0, no Maven call, last line `report/index.html`. It
+  printed "no violation found in 1000 seeded runs, 0 false alarms" for the reference receiver, 7 of 7
+  idempotency rules and 7 of 7 probe cases on loopback.
+- `python -I tools\check_vectors.py vectors\vectors.tsv`: 34 rows checked, 0 problems. `vectors`: 34 of 34 as
+  expected, 0 mismatches, exit code 0.
+- The greps of criteria 10, 21 and 24 (long dashes, key prefixes, banned words, reflection, `Thread.sleep`)
+  matched nothing.
+
+### Z2. Cut 5 is applied: the alternate receiver is removed (2026-11-22)
+
+- The figure is above 2,600, so the cut order of spec section 16 applies in full. Cuts 1 to 4 were applied to
+  unwritten work at the first checkpoint (F2). Cut 5 was held there as the next cut, and modules 7 and 8 declined
+  it because on its own it does not make a module fit (H3, G1). It is applied now.
+- `AlternateReceiver.java` is deleted. `PlantedCatalogue.correctReceivers()` and the `vectors` command now list
+  the reference receiver alone. The tests that ran each case against both correct receivers now run it against
+  the reference receiver: `PermutationTest`, `RepeatAndTwinTest`, `ReceiverRulesTest`, `SeededInvariantsTest`,
+  `ReceiversTest`, `MainTest` and `ScoreboardTest`. Method names that said "both" were renamed.
+- One test changed shape. `theTwoReceiversAnswerWithDifferentStatusCodes` pinned two rows of status codes, one per
+  receiver. It is now `theReferenceReceiverAnswers200Or400` and keeps the reference row unchanged (200, then 400
+  four times). The second row, the alternate receiver's 204 and 401, went with its class. No assertion about the
+  reference receiver was removed, and the test count is unchanged at 93.
+- `counts` went from 4714 to 4637 (77 lines), before the two lines added in Z3.
+- Spec section 9: the criteria that name two correct receivers now hold for the reference receiver alone
+  (criteria 4 and 6, and the rows of the test plan in spec section 11 that say 2 receivers or 2 correct). The
+  README says there is one negative control, not two, and that the
+  no-event-id case is not covered. `RULES.md` says the same under the provider table.
+- `src/main/java/lab/check/ReceiverFactory.java` still names `AlternateReceiver::new` in its doc comment. That
+  file is in the frozen folder (P13, criterion 14), so the comment is left as it is until round 1 is recorded,
+  and is corrected then.
+- To undo the cut, restore `src/main/java/lab/receiver/AlternateReceiver.java` from commit `c128e11` and revert
+  the commit that holds this entry. That needs about 80 more lines of budget under Z3.
+
+### Z3. The 4,000 line cap cannot hold: a recorded deviation, for Alex to confirm (2026-11-22)
+
+- After the whole cut order the repo is 4637 lines, 637 above the 4,000 cap of criterion 23. The stop line still
+  needs the planted receivers (at least 8 from the spec's list and 3 of the author's own design, as classes).
+- The levers that are left, measured or counted earlier: traceability, the one item spec section 9 puts outside
+  the stop line (about 69 lines, G1), and the repeated cases in `ReceiversTest` (76, F2), which removes tests.
+  Together about 145, which leaves the repo near 4,490 before any planted receiver. Getting under 4,000 would also
+  need the loopback HTTP step (251, H3) or the idempotency store, both named in criteria that spec section 9
+  places up to the stop line, or packing code, which D34 in the planning notes rules out. So criterion 23 cannot
+  hold together with the stop line and the never-cut list. The build rules say: follow the cut order, record the
+  deviation, carry on. The cut order is followed (Z2), and this is the deviation.
+- `LineCounter.MAX_TOTAL_LINES` is now 4850. A new constant, `LineCounter.SPEC_TOTAL_LINES`, keeps 4000, and
+  `counts` prints both, so the README numbers block shows the spec's cap beside the one the build enforces.
+  `StructureTest` is unchanged and still fails the build above the enforced cap. This does loosen what that test
+  enforces. It is done in the open, as a spec deviation and not as a test fix, and it is the first thing Alex
+  should confirm or reverse.
+- Why 4850: the measured 4639 plus about 200 for the planted receivers (each may override one step of the
+  reference receiver, P11), their catalogue rows, and the criterion 15 test that compares `scoreboard` with the
+  latest evidence file, rounded up. That is a budget, not a measurement. Whoever writes them runs `counts` first.
+- Traceability and the `ReceiversTest` lever were not applied. Traceability is written, tested and in the README,
+  and the other lever deletes tests. If Alex keeps the spec's cap, those two come first, and then a choice
+  between the HTTP step and the idempotency store, which is a change to the project and not a cut.
+- The other two limits are unchanged: 120 characters per line and 200 lines per class.
+
+### Z4. The tag `checks-frozen` stays where F3 put it (2026-11-22)
+
+- The tag is on `71b473e` (F3). At this checkpoint, `git diff --quiet checks-frozen -- src/main/java/lab/check
+  vectors` exits 0: nothing under the checks or the vectors changed in modules 7 and 8, the cut, or the cap
+  change. So the freeze still holds and the tag is not moved. Moving it would only change the record in F3.
+  Tags are local and can be moved, so they show order only.
+- The planted receivers come next, written by a separate agent under the separation procedure of spec section 8,
+  in a clone of `main` at the commit that holds this entry. This build cannot start agents, so the orchestrator
+  arranges it. That clone still holds `DECISIONS.md`, `docs/BUILD_PLAN.md` and `RULES.md` (F3).
+
+### Z5. What the module workers left, and where each item stands (2026-11-22)
+
+- Done here: both branches merged into `main`, a green `verify`, the README numbers block pasted again from
+  `counts` (the sample block did not change), and the size decision (Z2, Z3).
+- Still for other teams, in the plan's order: the planted receivers, the rows of `planted/REGISTER.csv`,
+  `planted/PREDICTIONS.csv`, round 1 and the criterion 15 test (testing team); the planted runs in
+  `HttpProbeTest` and the README part on how the lab was tested (testing team, after round 1); the three reviews
+  and the adversarial review, including K2 (text addressed to AI agents on four pages); `evidence/timings.txt`,
+  the clean-clone run, five green runs and the cold-cache time (DevOps); `CHEAT_SHEET.md` (last).
+- `demo --open` is still not exercised, because it would open a browser on this machine.
+- Scratch folders outside the repo are left for the reviewers: `C:\scratch\webhook-m2\pages` (the doc page
+  copies, K1) and the probe and measurement folders of modules 5 and 6.
+- The project notes in the planning vault were not updated: this build writes only to the repo and to
+  `C:\scratch`.

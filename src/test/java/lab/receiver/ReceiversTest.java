@@ -20,11 +20,13 @@ import lab.sig.SignatureScheme;
 import lab.sig.VectorFile;
 import lab.sig.Verdict;
 
-/** Every test here runs against both correct receivers. They are judged by status class and by state. */
+/**
+ * Every test here runs against the correct receivers, judged by status class and by state. There is one, the
+ * reference receiver: the alternate receiver was the last item of the cut order (DECISIONS.md Z2).
+ */
 class ReceiversTest {
 
-    private static final List<Function<ReceiverConfig, Receiver>> RECEIVERS =
-            List.of(ReferenceReceiver::new, AlternateReceiver::new);
+    private static final List<Function<ReceiverConfig, Receiver>> RECEIVERS = List.of(ReferenceReceiver::new);
     private static final SignatureScheme HEX = Schemes.byName("timestamped-hex");
     private static final List<String> CURRENT = List.of("demo-secret-not-real-0001");
     private static final List<String> PREVIOUS = List.of("demo-secret-not-real-0000");
@@ -163,9 +165,9 @@ class ReceiversTest {
         }
     }
 
-    /** The lab judges by class only. This pins the codes so the two receivers stay visibly different. */
+    /** The lab judges by class only. This pins the reference receiver's codes: 200, and 400 for any rejection. */
     @Test
-    void theTwoReceiversAnswerWithDifferentStatusCodes() {
+    void theReferenceReceiverAnswers200Or400() {
         List<Delivery> deliveries = List.of(signed(HEX, BODY, CURRENT, NOW), signed(HEX, BODY, WRONG, NOW),
                 signed(HEX, BODY, CURRENT, NOW - TOLERANCE - 1), new Delivery(BODY, Map.of()),
                 signed(HEX, ascii("paid"), CURRENT, NOW));
@@ -178,7 +180,7 @@ class ReceiversTest {
             }
             statuses.add(row);
         }
-        assertEquals(List.of(List.of(200, 400, 400, 400, 400), List.of(204, 401, 401, 400, 400)), statuses);
+        assertEquals(List.of(List.of(200, 400, 400, 400, 400)), statuses);
     }
 
     /** A class written later may replace one protected step of the reference receiver and keep the rest. */

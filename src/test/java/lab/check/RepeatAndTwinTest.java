@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import lab.event.Event;
-import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
 
 /** Rules R5 and R6 through the catalogue's own checks: a twin changes nothing, and two real notes both count. */
@@ -19,11 +17,9 @@ class RepeatAndTwinTest {
     private static final String RUNS = " of 2 runs got a 4xx or ended in the wrong state";
 
     @Test
-    void bothCorrectReceiversApplyBothRealNotesAndIgnoreEveryTwin() {
-        for (ReceiverFactory factory : List.<ReceiverFactory>of(ReferenceReceiver::new, AlternateReceiver::new)) {
-            assertEquals(new CheckResult(Status.PASS, "0" + RUNS), Checks.run(R5, factory));
-            assertEquals(new CheckResult(Status.PASS, "0" + RUNS), Checks.run(R6, factory));
-        }
+    void theReferenceReceiverAppliesBothRealNotesAndIgnoresEveryTwin() {
+        assertEquals(new CheckResult(Status.PASS, "0" + RUNS), Checks.run(R5, ReferenceReceiver::new));
+        assertEquals(new CheckResult(Status.PASS, "0" + RUNS), Checks.run(R6, ReferenceReceiver::new));
     }
 
     /**

@@ -2,7 +2,6 @@ package lab.planted;
 
 import java.util.List;
 import java.util.Optional;
-import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
 
 /**
@@ -28,9 +27,11 @@ public final class PlantedCatalogue {
         return Optional.empty();
     }
 
-    /** The two correct receivers. The scoreboard scores them with the same call, so any FAIL is a false alarm. */
+    /**
+     * The correct receivers. The scoreboard scores them with the same call, so any FAIL is a false alarm. There is
+     * one: the alternate receiver was the last item of the cut order (DECISIONS.md Z2).
+     */
     public static List<Planted> correctReceivers() {
-        return List.of(new Planted("reference", "correct receiver", "control", ReferenceReceiver::new),
-                new Planted("alternate", "correct receiver", "control", AlternateReceiver::new));
+        return List.of(new Planted("reference", "correct receiver", "control", ReferenceReceiver::new));
     }
 }

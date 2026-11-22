@@ -6,14 +6,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
 
-/** The catalogue as a whole: one check per receiver rule, and no false alarm for either correct receiver. */
+/** The catalogue as a whole: one check per receiver rule, and no false alarm for the correct receiver. */
 class ReceiverRulesTest {
 
     private static final Map<String, ReceiverFactory> CORRECT =
-            Map.of("reference", ReferenceReceiver::new, "alternate", AlternateReceiver::new);
+            Map.of("reference", ReferenceReceiver::new);
 
     @Test
     void theCatalogueHasExactlyOneCheckForEachOfR1ToR13ThenTheInvariantsAndTheVectors() {
@@ -32,7 +31,7 @@ class ReceiverRulesTest {
     }
 
     @Test
-    void everyCatalogueCheckPassesForBothCorrectReceivers() {
+    void everyCatalogueCheckPassesForTheCorrectReceiver() {
         List<String> notPassing = new ArrayList<>();
         for (Check check : CheckCatalogue.receiverChecks()) {
             for (Map.Entry<String, ReceiverFactory> receiver : CORRECT.entrySet()) {

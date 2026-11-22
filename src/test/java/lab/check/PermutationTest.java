@@ -3,11 +3,9 @@ package lab.check;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import lab.event.Event;
-import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
 
 /** Rule R7 through the catalogue's own check: every arrival order of the six-event timeline. */
@@ -18,10 +16,8 @@ class PermutationTest {
 
     /** Each of the 720 orders is sent twice: drained at the end, and drained after each delivery. */
     @Test
-    void bothCorrectReceiversReachTheReferenceStateInAll720ArrivalOrders() {
-        for (ReceiverFactory factory : List.<ReceiverFactory>of(ReferenceReceiver::new, AlternateReceiver::new)) {
-            assertEquals(new CheckResult(Status.PASS, "0" + RESULT), Checks.run(R7, factory));
-        }
+    void theReferenceReceiverReachesTheReferenceStateInAll720ArrivalOrders() {
+        assertEquals(new CheckResult(Status.PASS, "0" + RESULT), Checks.run(R7, ReferenceReceiver::new));
     }
 
     /**
