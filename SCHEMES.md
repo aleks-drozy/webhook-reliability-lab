@@ -100,3 +100,48 @@ These rules are the lab's own. The pages describe well-formed headers only.
   a `v1` entry with an empty value; an empty header.
 - Not malformed: a header with a good `t` and no `v1` entry at all. It gets NO_MATCHING_SIGNATURE, which is
   also the verdict for a header that carries only `v0`.
+
+## The vector file
+
+`vectors/vectors.tsv` holds the signature test vectors. It was written once by the Java signer
+(`lab.sig.VectorGenerator`), committed, and pinned: a JUnit test holds its SHA-256 and also checks that the
+generator still writes the same bytes. `tools/check_vectors.py` is a cross-check of the file by a second
+implementation in Python. Both were written by AI agents on the same night, so a pass shows that the two
+implementations agree and nothing more than that.
+
+Conventions:
+
+- The file is ASCII. Cells are separated by one tab and every line ends with one line feed. The first line
+  holds the column names. The file is marked `-text` in `.gitattributes`, so no checkout setting changes a byte.
+- Columns, in order: `id`, `scheme`, `case`, `sign_secrets`, `sign_timestamp`, `signed_body_b64`,
+  `delivered_body_b64`, `header`, `accept_secrets`, `now`, `tolerance`, `expect`.
+- `sign_secrets` and `accept_secrets` hold one secret, or several separated by `|`. The header carries one
+  `v1` entry per signing secret, in that order. All secrets are made-up strings.
+- `signed_body_b64` is the body the sender signed. `delivered_body_b64` is the body the receiver gets. Both are
+  Base64 with the standard alphabet and with padding. This is the encoding of the cell and has nothing to do
+  with the `timestamped-base64` signature, which has no padding.
+- Every body is a synthetic `order.paid` event written for this lab. Each row has an order of its own, except
+  the `duplicate` row, which repeats the first row of its scheme.
+- `header` is the exact header value. A cell that holds only `-` means that no header is sent.
+- `sign_timestamp`, `now` and `tolerance` are whole seconds. `expect` is one of the six verdict names.
+- Every row carries one fault or none, so the verdict does not depend on which check runs first.
+
+The twelve cases:
+
+| Case | What the row holds | Expect |
+|---|---|---|
+| `valid` | A correctly signed delivery. Three rows per scheme: inside the tolerance, exactly at the old edge, exactly at the future edge. | VALID |
+| `tampered-body` | The delivered body is a different event from the signed one. | NO_MATCHING_SIGNATURE |
+| `respaced-body` | The body has a space after each comma and colon. It was re-spaced first and then signed, and the same bytes are delivered. | VALID |
+| `wrong-secret` | Signed with a secret the receiver does not accept. The timestamp is inside the tolerance. | NO_MATCHING_SIGNATURE |
+| `stale` | Correctly signed, one second older than the tolerance allows. | TIMESTAMP_TOO_OLD |
+| `future` | Correctly signed, one second further in the future than the tolerance allows. | TIMESTAMP_IN_FUTURE |
+| `missing-header` | No header. | MISSING_HEADER |
+| `malformed-header` | Three rows per scheme: `v1=<signature>` with no `t` entry, `t=soon,v1=<signature>`, and a good header followed by `,broken`. | MALFORMED_HEADER |
+| `rolled-secret` | Signed with the previous and the current secret, so the header has two `v1` entries. Two rows per scheme: the receiver accepts only the current secret, or only the previous one. | VALID |
+| `v0-only` | `t=<timestamp>,v0=<signature>`: the right signature, under `v0`, and no `v1` entry. | NO_MATCHING_SIGNATURE |
+| `unknown-entries` | `t=<timestamp>,note=synthetic,v0=ignored,v1=<signature>,trace=1`. | VALID |
+| `duplicate` | The same body and header as the first `valid` row, delivered again 120 seconds later, inside the tolerance. | VALID |
+
+To rebuild the file from the repo root: `java src/main/java/lab/sig/VectorGenerator.java vectors/vectors.tsv`.
+To cross-check it: `python -I tools/check_vectors.py vectors/vectors.tsv`.

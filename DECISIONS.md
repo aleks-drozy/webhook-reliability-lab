@@ -197,3 +197,62 @@ Sections are added as the build goes on. Every figure here comes from a command 
   verdict as a header that carries only `v0`.
 - With a tolerance of 0 the lab accepts only a timestamp equal to the clock. One of the pages says its
   libraries treat 0 as "no recency check". The lab does not copy that.
+
+### S4. The vector file: what is in it and how it was made (2026-11-22)
+
+- `vectors/vectors.tsv` was written once by `lab.sig.VectorGenerator`, run from the repo root with the JDK
+  source launcher: `java src/main/java/lab/sig/VectorGenerator.java vectors/vectors.tsv`. The generator stays in
+  the repo, and `VectorFileTest` checks both the pinned SHA-256 and that the generator still writes the same
+  bytes. The generator is a second class beside `VectorFile`, which the plan allows, so that the reader stays
+  short.
+- `wc -l` on the file prints 35: one line of column names and 34 rows, 17 for each scheme. The twelve cases
+  give 12 rows per scheme. The other 5 are two more `valid` rows exactly at the two tolerance edges, two more
+  `malformed-header` rows, and a second `rolled-secret` row.
+- Case names are the twelve in `SCHEMES.md`. The edge rows are filed under `valid`, because a timestamp exactly
+  at the edge is a valid delivery (plan point P4) and the set of cases stays the twelve of the spec.
+- A cell that holds only `-` in the `header` column means that no header is sent. `VectorFile.read` turns it
+  into a null header. Several secrets in one cell are separated by `|`.
+- Every body is an `order.paid` event for an order of its own, so a receiver that wrongly accepts a rejected
+  row would record a payment and a fulfilment (the idea of plan point P19). The `duplicate` row repeats the
+  body and the header of the first `valid` row of its scheme, 120 seconds later.
+- The `tampered-body` row delivers a paid event for another order under the signature of the original one.
+  The `v0-only` row carries the correct signature under `v0`, so a receiver that trusts `v0` accepts it.
+- The re-spaced body has a space after each comma and colon between tokens. It is signed after re-spacing
+  (plan point P8). The test checks that parsing it and writing it out again gives other bytes.
+- The secrets in the generator are the same strings as in `config.example.properties`, and a test compares
+  them. The config keys are `secret.current`, `secret.previous`, `secret.wrong`, `tolerance.seconds` and
+  `scheme`.
+
+### S5. The Python cross-check and what it was tried on (2026-11-22)
+
+- `tools/check_vectors.py` uses `hmac`, `hashlib`, `base64` and `sys` only. It has its own signer, its own
+  header parser and its own verdict function. For each row it rebuilds the header that the row's case calls
+  for from the recomputed signatures and compares it with the `header` cell as a whole text, so any change to
+  a header cell is a mismatch. It also checks that the row has the one fault its case names and no other.
+- It is a cross-check by a second implementation. AI agents wrote the Java side and the Python side on the same
+  night, so a pass shows that the two agree and nothing more than that.
+- Exit codes from runs on this machine (Python 3.12, Windows PowerShell):
+  - `python -I tools\check_vectors.py vectors\vectors.tsv` printed `34 rows checked, 0 problems` and the exit
+    code was 0.
+  - On a scratch copy outside the repo (`C:\scratch\webhook-m2\vector-check\vectors-one-char.tsv`) with one
+    character of the first `header` cell changed (a `b` in the signature became a `c`), it printed two
+    MISMATCH lines for line 2 and the exit code was 1.
+  - With no argument it prints the usage line and the exit code was 2.
+- A wider scratch run, not kept in the repo: every character of every one of the 34 header cells was changed
+  in turn, twice (to `x`, or to `y` where it was `x`, and to `0`, or to `1` where it was `0`). That gave 5000
+  changed files. The cross-check reported a problem for 5000 of them and missed 0.
+- The file is not wired into Maven. The workflow file runs it as its own step.
+
+### S6. This module is over the plan's size ceiling (2026-11-22)
+
+- `java src\main\java\lab\Main.java counts` after this module prints 1439 Java lines in 27 files. Module 1
+  ended at 807 (J5), so this module added 632. The plan's ceiling for it was 470 and its running ceiling was
+  1,111.
+- Where the lines went, counted the same way (non-blank, non-comment): 330 in the nine classes under
+  `src/main/java/lab/sig` and 302 in the three test classes.
+- The part the budget did not allow for is the generator (the plan asks for the generating code to stay in the
+  repo) and the tests around the file: the wrong-shape cases of the reader, the check that the generator still
+  writes the committed bytes, and the check on the example config. The scheme tests hold 22 verify cases, each
+  run against both schemes, and 37 header cases, against a minimum of 15 between them.
+- Nothing required was dropped to save lines. The manager should take the 162 lines over this module's
+  ceiling into account at the size checkpoint after module 6, together with the 166 from module 1 (J5).
