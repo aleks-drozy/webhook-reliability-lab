@@ -747,3 +747,29 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   module fit, and the module 7 brief asks for zero false alarms from both correct receivers. Which of cut 5,
   the `ReceiversTest` lever, a smaller HTTP step or a change to the cap is taken is left to the manager.
 - No test was deleted or weakened.
+
+### H4. The loopback adapter and the probe, on branch `m7-http-over-cap` (2026-11-22)
+
+- `ReceiverHttpServer.start` binds `InetAddress.getLoopbackAddress()` on port 0 with `HttpServer.create` and sets
+  no executor, so the JDK server runs every exchange on its one dispatcher thread. `POST /webhook` copies the
+  headers with lower-case names (P3). A header sent more than once keeps all its values, joined by commas, which
+  is how HTTP combines repeated fields. Then `accept`, the status with no body, the exchange closed, and `drain`
+  on the same thread. `GET /state` answers `OrderBook.lines()` joined by line feeds, as UTF-8 plain text.
+- The adapter does not check the method. Any request to `/webhook` goes to `accept`, which rejects one with no
+  signature header, and any request to `/state` reads the state. That keeps logic out of the adapter.
+- `Probe.run` refuses before anything is sent unless `URI.getHost()` is exactly `127.0.0.1`, `localhost` or
+  `[::1]` (Java keeps the brackets of an IPv6 literal in the host). Case counts, so `LOCALHOST` is refused,
+  because the spec says "literally". The check reads the URL text only and looks no name up. The client is built
+  with no proxy and HTTP/1.1, and is closed after the run.
+- The cases, in the order sent: valid, duplicate, re-spaced body (P8), each expected 2xx; tampered body (the
+  header is signed over another body), wrong secret, stale timestamp (one day old), missing header, each
+  expected 4xx. Every rejected case carries the paid event, so a receiver that accepts one by mistake marks the
+  order paid. A case passes when the status divided by 100 is the expected class (P10).
+- `probe --url <u> --scheme <name> --secret-env <VAR>`: every option is required. The checks run in this order:
+  unknown option (in `Main.options`), a missing option, the variable not set, the scheme name, then the host
+  (P18). Each is an IllegalArgumentException, printed alone, exit 2. The secret is read through the environment
+  lookup and is never printed or taken as an argument value. A run prints one line per case and a total, and
+  exits 1 when a case fails. Its clock is the system clock in epoch seconds.
+- `Main.run(String[], PrintStream)` calls `Main.run(args, out, System::getenv)`. `ProbeCommandTest` passes a
+  map's `get` as the lookup, so no real variable is set and no reflection is used.
+- `serve` is not written (F2, cut 3). There is no `serve` branch in `Main`.

@@ -5,8 +5,10 @@ import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import lab.check.IdemChecks;
 import lab.check.VectorChecks;
+import lab.http.Probe;
 import lab.planted.Scoreboard;
 import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
@@ -16,7 +18,7 @@ import lab.report.Counts;
 public final class Main {
 
     static final String DEMO_LINE = "Webhook Reliability Lab skeleton: build and demo wiring only, no checks yet.";
-    static final String USAGE = "usage: demo | counts | idempotency | vectors | scoreboard";
+    static final String USAGE = "usage: demo | counts | idempotency | vectors | scoreboard | probe";
 
     private Main() {
     }
@@ -29,8 +31,15 @@ public final class Main {
         }
     }
 
-    /** Runs one command and returns the exit code: 0 success, 1 failed check, 2 bad usage. */
     static int run(String[] args, PrintStream out) {
+        return run(args, out, System::getenv);
+    }
+
+    /**
+     * Runs one command and returns the exit code: 0 success, 1 failed check, 2 bad usage. Environment variables
+     * are read through env, so a test can pass its own lookup instead of setting a real variable.
+     */
+    static int run(String[] args, PrintStream out, Function<String, String> env) {
         if (args.length == 0) {
             out.println(USAGE);
             return 2;
@@ -48,16 +57,19 @@ public final class Main {
         if (args[0].equals("vectors")) {
             return VectorChecks.print(out, List.of(ReferenceReceiver::new, AlternateReceiver::new));
         }
-        if (args[0].equals("scoreboard")) {
-            return withOptions(args, out);
+        if (args[0].equals("scoreboard") || args[0].equals("probe")) {
+            return withOptions(args, out, env);
         }
         out.println(USAGE);
         return 2;
     }
 
     /** The commands that take options. They throw IllegalArgumentException for bad usage, which is exit 2. */
-    private static int withOptions(String[] args, PrintStream out) {
+    private static int withOptions(String[] args, PrintStream out, Function<String, String> env) {
         try {
+            if (args[0].equals("probe")) {
+                return Probe.command(options(args, "--url", "--scheme", "--secret-env"), out, env);
+            }
             return Scoreboard.command(options(args, "--round", "--frozen-at", "--write"), out);
         } catch (IllegalArgumentException e) {
             out.println(e.getMessage());
