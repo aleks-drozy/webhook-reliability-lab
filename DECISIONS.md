@@ -725,3 +725,25 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - `counts` after this step prints 3923 Java lines in 78 files. The engine added 220: 193 in `lab.planted` and
   its test (65 `Scoreboard`, 56 `ScoreboardTest`, 37 `Register`, 22 `PlantedCatalogue`, 5 `PlantedStore`, 4
   `Planted`, 4 `ScoreRow`) and 27 in `Main`.
+
+### H3. The HTTP step is built but does not fit under the line cap (2026-11-22)
+
+- The HTTP step is written: `ReceiverHttpServer`, `Probe`, `ProbeRow`, the `probe` branch in `Main`, and the
+  tests `HttpProbeTest` and `ProbeCommandTest`. `ScoreboardTest`, `HttpProbeTest` and `ProbeCommandTest` pass
+  (8 tests). With it, `counts` prints 4174 Java lines in 83 files, above the 4,000 cap of criterion 23, so
+  `StructureTest` fails and `verify` is red: 83 tests, 1 failure, and that failure is
+  `4174 Java lines, the cap is 4000`. Every other test passes.
+- So the HTTP step is not on `main`, which stays green at the engine (H2). It is committed on the local branch
+  `m7-http-over-cap`, on top of this entry, with its own record (H4). Nothing was pushed.
+- Where the lines went: the HTTP step added 251 (88 `Probe`, 71 `HttpProbeTest`, 52 `ReceiverHttpServer`, 29
+  `ProbeCommandTest`, 3 `ProbeRow`, 8 in `Main`). With the engine's 220, module 7 comes to 471. The module brief
+  set a ceiling of 400, and F2 gave modules 7 and 8 together 197.
+- Why the cut order does not close the gap of 174 lines. Cut 5, the alternate receiver, would free about 69:
+  62 for `AlternateReceiver.java` (F2) and one import line in each of the 7 files that name it. That is a count
+  of lines, not a measured build. The other lever in F2, the repeated cases in `ReceiversTest` (76), removes
+  tests, which needs a decision above this build. The two together come to about 145, so even then the repo
+  would be about 29 lines over, before module 8 and the 100 lines kept for the planted receivers.
+- Cut 5 is not applied. F2 says it comes next when a module cannot fit, but on its own it does not make this
+  module fit, and the module 7 brief asks for zero false alarms from both correct receivers. Which of cut 5,
+  the `ReceiversTest` lever, a smaller HTTP step or a change to the cap is taken is left to the manager.
+- No test was deleted or weakened.
