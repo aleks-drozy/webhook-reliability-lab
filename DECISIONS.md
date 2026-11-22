@@ -621,3 +621,60 @@ Sections are added as the build goes on. Every figure here comes from a command 
 - A first full draft measured 3738 (678 added). It was cut by 35 by giving `StateChecks` one object per check
   run that holds the factory and the setup and signs inside its helper, and by sending the duplicate vector
   row twice in place of once and then twice. Nothing the brief lists was dropped.
+
+## Size checkpoint and freeze
+
+### F1. Size checkpoint after module 6 (2026-11-22)
+
+- At commit `4ef1cc0` (module 6), with `verify` green (75 tests, 0 failures, 0 errors),
+  `java src\main\java\lab\Main.java counts` prints 3703 Java lines in 71 files, longest line 120 characters,
+  largest class 178 lines.
+- That is 1,103 lines above the 2,600 checkpoint of spec section 8, and 297 lines below the 4,000 cap of
+  criterion 23.
+- Still to be written: modules 7 and 8 (plan ceilings 400 and 450, set before any module was measured), at
+  least 8 planted receivers with their register rows and predictions, and the checks for round 2.
+- Each of modules 1 to 6 landed between about 1.5 and 2 times its ceiling (J5, S6, C7, K6, L6, Q5). That is a
+  reading of those figures, not a measurement of the work still to do.
+
+### F2. The cut order of spec section 16 is applied (2026-11-22)
+
+The checkpoint is above 2,600, so the cut order is applied now, to work not yet written, modules 7 and 8
+first. Nothing already committed is removed by this entry.
+
+1. Planted idempotency stores: cut. `PlantedCatalogue.stores()` (module 7) returns an empty list and stays
+   empty. The README says that none were written.
+2. HTML report detail: cut. `HtmlReport.write` (module 8) writes the demo's console report as plain text in one
+   `<pre>` block, in a UTF-8 file with the charset meta tag. The separate tables (the idempotency rules with
+   their links, the provider mapping, the traceability table) are left out of the file. `RULES.md` holds them.
+3. The `serve` command: cut. Module 7 keeps `ReceiverHttpServer`, which `HttpProbeTest` and part 6 of the
+   demo need, and adds no `serve` branch to `Main`. The README lists `serve` as not yet covered.
+4. Round 2: cut. Round 1 is run and committed unchanged. No round 2 checks are added, and the README and the
+   report say that round 2 was not run. Step 5 of spec section 8 (round 1b if nothing survives) still applies.
+5. The alternate receiver: not cut at this checkpoint, and held as the next cut. Removing it changes no file
+   under `src/main/java/lab/check` (Q3), so it can still be done after the freeze without breaking criterion 14.
+   `AlternateReceiver.java` is 62 lines by `LineCounter`. Its uses in the tests would shrink too.
+
+The ceilings of 400 and 450 for modules 7 and 8 are replaced by one rule. Of the 297 lines left, 100 are kept
+for the planted receivers (plan point P11 lets each of them override one step of the reference receiver).
+Modules 7 and 8 share the other 197, and each runs `counts` before its commit. When a module cannot fit, cut 5
+comes next. That is a budget, not a measurement, and on the record in F1 it is tight: the 4,000 cap of
+criterion 23 is at risk even after all five cuts.
+
+Two more levers are measured here for whoever decides. Neither is applied, because neither is in the cut order:
+
+- Traceability (criterion 17, `trace` and `Traceability`) is the one item that spec section 9 places outside
+  the stop line. It is not written yet.
+- The table test and the vector-row test in `ReceiversTest` (module 3) repeat cases that the catalogue now runs
+  against both correct receivers. On a scratch copy with those two tests and their table-only fields removed,
+  `LineCounter` gave 96 lines in place of 172, so 76 lines. Removing tests needs a decision above this build.
+
+### F3. Tag `checks-frozen` (2026-11-22)
+
+- A lightweight local tag `checks-frozen` is put on the commit that adds this section, with modules 1 to 6
+  green. From then on nothing under `src/main/java/lab/check` or `vectors/` changes until round 1 is recorded
+  (plan point P13, criterion 14). Tags are local and can be moved, so they show order only.
+- The planted receivers come next. They need a separate agent working under the separation procedure of spec
+  section 8. This build cannot start agents, so the orchestrator arranges it.
+- The copy that procedure makes still holds `DECISIONS.md`, `docs/BUILD_PLAN.md` and `RULES.md`, which
+  describe the checks in prose. The procedure in the spec does not remove them. Q4 leaves out which fault each
+  check caught for that reason.

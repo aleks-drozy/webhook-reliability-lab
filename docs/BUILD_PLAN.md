@@ -107,6 +107,11 @@ total into the commit message. Size checkpoint: after module 6 the manager runs 
 into `DECISIONS.md`. If it is above 2,600 the cut order in spec section 16 is applied then, which shrinks
 modules 7 and 8 first (HTML report detail, the `serve` command) before anything in modules 1 to 6.
 
+Checkpoint result, added after module 6: `counts` printed 3,703, so the cut order was applied (`DECISIONS.md` F1
+and F2). For modules 7 and 8 that means: no planted idempotency stores, no `serve` command, no round 2, and
+`HtmlReport` writes the console report in one `<pre>` block. The ceilings of 400 and 450 in the table above are
+replaced by the rule in F2: 297 lines are left under the cap, 100 of them kept for the planted receivers.
+
 ## 4. Modules in dependency order
 
 Dependencies: 2 needs 1. 3 needs 1 and 2. 4 needs nothing but is placed before 5, which uses its result
