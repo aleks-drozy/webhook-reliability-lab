@@ -534,3 +534,90 @@ Sections are added as the build goes on. Every figure here comes from a command 
   ceilings (320, 400 and 450), the total would be about 4,230, above the 4,000 cap of criterion 23. That is a
   projection from the budget, not a measurement. The cut order of spec section 16 has to be applied at the
   checkpoint after module 6.
+
+## Module 6: check catalogue and the vectors command
+
+### Q1. How the receiver rule checks judge (2026-11-22)
+
+- There is one check per rule R1 to R13, with the rule's id and the same id in its `rule` field (plan point P12).
+  They judge the status class (status divided by 100) and the `OrderBook` state (digest, lines, fulfilments)
+  only. The messages print the class, not the code, so no check reads the outcome, the reason or the exact code
+  (P10).
+- `RuleChecks` holds the rules judged one delivery at a time: R1, R2, R3, R9, R11 and R12, 17 cases in all.
+  Each case goes to a new receiver that already holds one paid order, drained. The case says the class a
+  correct receiver answers and whether the drain after it changes the state digest.
+- `StateChecks` holds the rules about a series of deliveries: R4, R5, R6, R7, R8, R10 and R13. Each series is
+  sent to two new receivers, one drained only at the end and one drained after every delivery, and every answer
+  must be a 2xx. R4 and R5 compare the end state with what the same kind of receiver holds after the series
+  without the duplicates or twins, so they judge "changes nothing" and not the rest of the state. R6, R7 and
+  R13 compare it with the reference model. R8 looks at the two fulfilment counts only. R10 sends a timeline
+  and wants an empty state before the drain and the reference state after it.
+- R5 sends a twin of every event of a paid timeline, each note included. R7 sends all 720 arrival orders of
+  the six-event timeline, each both ways, so 1440 runs. R13 sends the timeline once with one `created` value for
+  all six events and once per seed of `InvariantChecks.SEEDS` with the values shuffled by that seed; those
+  messages start with `seed <n>:`.
+- The rule checks read the scheme, the secrets and the tolerance from `config.example.properties` and run on
+  a clock that stands still. Their receivers accept the current and the previous secret, so that R3 can send
+  a delivery signed with the previous secret alone. This differs from the lab run, which accepts the current
+  secret only (L3). R3 still has a case with two `v1` entries where only the second one matches.
+- They run under the scheme named in the config only. Both schemes are covered by VEC-HEX and VEC-B64, and by
+  `ReceiversTest`.
+
+### Q2. The invariant and vector checks, and their rule field (2026-11-22)
+
+- I1 to I6 each run `LabRun` over `InvariantChecks.SEEDS`, the ten seeds 0 to 9, and look at their own
+  invariant. A check is FAIL at the first run that broke it, with that run's message (it starts with the seed),
+  ERROR when no run broke it but one could not finish, and PASS otherwise. FAIL comes first so that a receiver
+  that throws on one seed and is wrong on another is scored as caught.
+- `CheckCatalogue.receiverChecks(List<Long> seeds)` gives the same list with other seeds, for a demo that picks
+  its own number. `CheckCatalogue.receiverCheck(String id)` looks one check up.
+- The plan fixes the `rule` field for R1 to R13 only. An invariant or vector check tests several rules, so its
+  field names the one it tests most directly: I1 R7, I2 R8, I3 R9, I4 R1 (most response classes in a schedule
+  come from signature checks), I5 R4, I6 R6, and R1 for both vector checks. `RULES.md` lists them in its check
+  column. This is the build's call, made so a traceability table can list every check under a rule.
+- VEC-HEX and VEC-B64 send each row of their scheme to a new receiver set up with the row's accepted secrets,
+  tolerance and clock. A VALID row must get a 2xx and leave one order. Any other row must get a 4xx and leave
+  none. The duplicate row is sent twice to its receiver instead of once: both answers must be 2xx and one order
+  must be left.
+
+### Q3. The vectors command (2026-11-22)
+
+- `java src\main\java\lab\Main.java vectors` prints one line per row (id, scheme, case, the expected verdict,
+  the verdict `verify` gives, and the class from each receiver) and then a total line. It exits 1 if any row
+  does not match on all three, and 0 otherwise.
+- Run here: 34 row lines, then `total 34 vectors, 34 as expected, 0 mismatches`, exit code 0. On a scratch copy
+  outside the repo (`C:\scratch\webhook-m2\m6-mismatch\vectors\vectors.tsv`) with the `expect` cell of
+  `hex-01` changed to `NO_MATCHING_SIGNATURE`, the command printed that row with `MISMATCH`, then
+  `total 34 vectors, 33 as expected, 1 mismatches`, and the exit code was 1.
+- `VectorChecks.print` takes the receivers as a parameter and `Main` passes the two correct ones. So no file
+  under `src/main/java/lab/check` names `AlternateReceiver`. If the cut order removes that receiver after the
+  freeze, nothing in the frozen folder has to change (criterion 14).
+- The exit code test of the command belongs to module 8 (`MainTest`), as the plan says.
+
+### Q4. How the checks were tried (2026-11-22)
+
+- In the repo, with receivers broken on purpose inside the tests: a factory that throws gives ERROR for all 21
+  receiver checks; a receiver that answers 200 to everything and never changes its state fails every check
+  except the five that want "no change" (R4, R5, R11, I3, I5); a receiver that never drains fails I1 with a
+  message that starts with `seed 0:`; a receiver that drops events applied before their order's created event
+  fails 1200 of the 1440 runs of R7; the (type, object id) key used on every type fails R6 and passes R5; a
+  receiver that keeps a note under its event id fails R5.
+- A scratch run, not kept: eleven more receivers, each broken in one way, were compiled against
+  `target/classes` in `C:\scratch\webhook-m2\m6-scratch` and run through the catalogue. Every rule check from R1
+  to R13 failed for at least one of the receivers in the tests or in this run. I5 failed for none, for the
+  reason given in L4. Which fault each check caught is not written down here, because this file stays in the
+  copy that the planted-receiver author works in. These are not the planted receivers of spec section 8.
+- `verify` after this module: 75 tests, 0 failures, 0 errors. `Measure-Command` on the full `verify` with this
+  build's Maven home: 12.9 seconds. Surefire timed each of the four new classes at under a second.
+
+### Q5. This module is over the plan's size ceiling (2026-11-22)
+
+- `java src\main\java\lab\Main.java counts` after this module prints 3703 Java lines in 71 files, longest line
+  120 characters (`RuleChecks.java` line 35), largest class 178 lines (`FaultSchedule.java`). Module 5 ended at
+  3060 (L6), so this module added 643. The plan's ceiling for it was 320 and its running ceiling was 2,541.
+- Where the lines went, counted the same way: 463 in main code (158 `StateChecks`, 97 `RuleChecks`, 81
+  `VectorChecks`, 58 `Checks`, 35 `InvariantChecks`, 23 `CheckCatalogue`, 4 `Check`, 7 in `Main`) and 180 in
+  tests (52 `CheckRunnerTest`, 51 `RepeatAndTwinTest`, 39 `ReceiverRulesTest`, 38 `PermutationTest`).
+- A first full draft measured 3738 (678 added). It was cut by 35 by giving `StateChecks` one object per check
+  run that holds the factory and the setup and signs inside its helper, and by sending the duplicate vector
+  row twice in place of once and then twice. Nothing the brief lists was dropped.

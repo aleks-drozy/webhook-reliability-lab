@@ -22,22 +22,23 @@ Every page below was read on 2026-11-22.
 
 ## Receiver rules
 
-The Check column gives the id of the check for each rule (build plan point P12: the check has the same id as
-its rule). At this commit the idempotency checks ID1 to ID7 exist, in `lab.check.IdemChecks`. The receiver
-checks R1 to R13 are planned for build module 6 and are not written yet. Until then `ReceiversTest` covers the
-direct cases of R1 to R4 and R9 to R12 against both correct receivers.
+The Check column gives the id of every check that tests the rule. Each rule has a check with its own id (build
+plan point P12), in `lab.check.RuleChecks` and `lab.check.StateChecks`. The seeded invariant checks I1 to I6
+(`lab.check.InvariantChecks`) and the vector checks VEC-HEX and VEC-B64 (`lab.check.VectorChecks`) each test
+several rules at once. Each is listed under the one rule its `rule` field names. All of them are in
+`lab.check.CheckCatalogue`. `java src/main/java/lab/Main.java vectors` prints the vector rows one by one.
 
 | Id | Rule | What the page says (paraphrase) | URL | Date read | Check |
 |---|---|---|---|---|---|
-| R1 | Verify the signature on the raw request bytes before parsing anything. 4xx if it fails. | Verification needs the raw body of the request, and any change to the raw body makes verification fail. | https://docs.stripe.com/webhooks | 2026-11-22 | R1 |
+| R1 | Verify the signature on the raw request bytes before parsing anything. 4xx if it fails. | Verification needs the raw body of the request, and any change to the raw body makes verification fail. | https://docs.stripe.com/webhooks | 2026-11-22 | R1, I4, VEC-HEX, VEC-B64 |
 | R2 | Reject a timestamp outside the tolerance, older or newer. 4xx. | Once a signature matches, compute the difference between the current time and the received timestamp, and reject the request when it is outside the tolerance. The libraries default to 5 minutes. The lab reads "difference" as either direction, so a timestamp from the future is rejected too. | https://docs.stripe.com/webhooks | 2026-11-22 | R2 |
 | R3 | Accept when any `v1` entry matches any accepted secret. Ignore `v0` and unknown entries. 2xx. | At least one `v1` entry must match. A `v0` entry is sent for sandbox events and code must ignore it. An integration must accept unknown entries. While a secret is rolled there is one signature per active secret. | https://docs.stripe.com/webhooks | 2026-11-22 | R3 |
-| R4 | A delivery with an event id already seen is a duplicate: acknowledge it and change nothing. 2xx. | An endpoint might receive the same event more than once. The page suggests logging the ids of processed events and not processing a logged event again. See the provider mapping below. | https://docs.stripe.com/webhooks | 2026-11-22 | R4 |
+| R4 | A delivery with an event id already seen is a duplicate: acknowledge it and change nothing. 2xx. | An endpoint might receive the same event more than once. The page suggests logging the ids of processed events and not processing a logged event again. See the provider mapping below. | https://docs.stripe.com/webhooks | 2026-11-22 | R4, I5 |
 | R5 | A twin event (new id, same type, same object, same content) changes nothing, because state changes are idempotent. 2xx. | In some cases two separate Event objects are generated and sent for one change. The page says to identify those by the id of the object in `data.object` together with `event.type`. See the provider mapping below. | https://docs.stripe.com/webhooks | 2026-11-22 | R5 |
-| R6 | Several real events of a repeatable type for one object (two different notes) are all applied. 2xx. | Creating and sending one message gives about four events for that message: one `message.created` and three `message.updated`. See the provider mapping below. | https://docs.whippy.ai/docs/introduction | 2026-11-22 | R6 |
-| R7 | The final state is the same for every arrival order. 2xx. | Events are not promised to arrive in the order they were generated, and the endpoint should not depend on receiving them in a specific order. | https://docs.stripe.com/webhooks | 2026-11-22 | R7 |
-| R8 | Fulfilment happens once per paid order and not at all for an unpaid one. | A lab rule that rests on two statements on the page: the same event may arrive more than once, and a forged event could trigger actions such as fulfilling orders. | https://docs.stripe.com/webhooks | 2026-11-22 | R8 |
-| R9 | A rejected delivery changes no state. 4xx. | Verify that an event comes from the provider before acting on it. | https://docs.stripe.com/webhooks | 2026-11-22 | R9 |
+| R6 | Several real events of a repeatable type for one object (two different notes) are all applied. 2xx. | Creating and sending one message gives about four events for that message: one `message.created` and three `message.updated`. See the provider mapping below. | https://docs.whippy.ai/docs/introduction | 2026-11-22 | R6, I6 |
+| R7 | The final state is the same for every arrival order. 2xx. | Events are not promised to arrive in the order they were generated, and the endpoint should not depend on receiving them in a specific order. | https://docs.stripe.com/webhooks | 2026-11-22 | R7, I1 |
+| R8 | Fulfilment happens once per paid order and not at all for an unpaid one. | A lab rule that rests on two statements on the page: the same event may arrive more than once, and a forged event could trigger actions such as fulfilling orders. | https://docs.stripe.com/webhooks | 2026-11-22 | R8, I2 |
+| R9 | A rejected delivery changes no state. 4xx. | Verify that an event comes from the provider before acting on it. | https://docs.stripe.com/webhooks | 2026-11-22 | R9, I3 |
 | R10 | Acknowledge first, then process: `accept` records the event and returns, `drain` does the work. | Return a 2xx "before any complex logic" that could cause a timeout, and process incoming events through an asynchronous queue. | https://docs.stripe.com/webhooks | 2026-11-22 | R10 |
 | R11 | A validly signed event of an unknown type is acknowledged and ignored. 2xx. | A lab rule built on the page's examples: the example handlers log an event type they do not handle and still answer 200, and the newer libraries pass on an event type they have no class for as a valid event of an unknown type. | https://docs.stripe.com/webhooks | 2026-11-22 | R11 |
 | R12 | A missing or malformed signature header is rejected. 4xx. | When no signature matches, reject the request. The page describes well-formed headers only, so what counts as malformed is the lab's own rule (see `SCHEMES.md`). | https://docs.stripe.com/webhooks | 2026-11-22 | R12 |
