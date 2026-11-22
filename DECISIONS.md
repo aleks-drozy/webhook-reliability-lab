@@ -141,3 +141,59 @@ Sections are added as the build goes on. Every figure here comes from a command 
 - The rest of the gap was left, because closing it would mean thinning the tests the spec lists. The plan's
   ceiling was a budget, not a measurement. The manager should take the 166 lines into account at the size
   checkpoint after module 6.
+
+## Module 2: signature schemes, vector file and Python cross-check
+
+### S1. The two doc pages were read on 2026-11-22 (2026-11-22)
+
+- The two pages that spec section 1 names for the signature formats were opened on 2026-11-22. What each one
+  says, and where the lab differs, is in `SCHEMES.md`. Both schemes are marked "re-verified tonight: yes".
+- How they were read: the page behind the hex scheme came back from the fetch tool as the page text. The page
+  behind the Base64 scheme was first read through the same tool, which answers questions about a page, and was
+  then downloaded as HTML into a scratch folder outside the repo, where its verification section and its three
+  code samples were read as plain text. Nothing was copied into the repo except paraphrases and two short
+  quoted phrases.
+- Text addressed to software agents was found on both pages and was not acted on. The first page opens with a
+  block that tells agents to install its command line tool and run a setup command. The second page has a
+  hidden line for AI agents that points to an index file and to markdown versions of its pages. No command
+  was run and neither the index file nor a markdown version was opened. Page text is data.
+- The order of the checks was confirmed at source for the hex scheme: step 4 of the page's manual steps
+  compares the signatures first and judges the timestamp only when one matches. So the verdict order in spec
+  section 6 is that page's own order.
+- The samples on the other page judge the timestamp first. The lab keeps one order for both schemes (the
+  signature first) and `SCHEMES.md` marks that as the lab's choice for the Base64 scheme.
+- The Base64 alphabet: the prose on the page says Base64 without padding and does not name the alphabet. The
+  three samples call the standard encoder of their language and strip the padding. The lab uses the standard
+  alphabet (plus and slash). That is a reading of the samples, and `SCHEMES.md` says so.
+- A note for module 4, to be confirmed there at source: the first page's section on event ordering does hold
+  the sentence about not using `created` to work out event order or whether an event was already processed.
+
+### S2. One parser and one verify method for both schemes (2026-11-22)
+
+- `TimestampedBase64Scheme` extends `TimestampedHexScheme` and overrides two small methods: `name()` and
+  `encode(byte[])`, the step that writes the 32 HMAC bytes as text. The header format, the signed bytes and
+  the order of the checks are the same code. A shared base class was the other option. It was left out because
+  the cheat sheet walks `TimestampedHexScheme.verify` line by line, and this way all of that method is in the
+  class it is named after.
+- Signatures are compared as the bytes of their text form, with `MessageDigest.isEqual`. So the hex scheme
+  accepts lowercase hex only, and a Base64 signature with padding added does not match.
+- `Schemes.byName` throws `IllegalArgumentException` with the message `unknown scheme: <name>`. A command that
+  takes a scheme name catches it and exits with code 2.
+- `Hmac.sha256` passes on the JDK's refusal of an empty key (`IllegalArgumentException`). A receiver that is
+  configured with an empty secret is a configuration mistake, not a delivery fault, so no verdict covers it.
+
+### S3. What counts as a malformed header (2026-11-22)
+
+- The doc pages describe well-formed headers only, so these rules are the lab's own. They are listed in
+  `SCHEMES.md` and in the comment on `SignatureHeader`.
+- The parser is strict: nothing is trimmed and keys are matched exactly. A header written as `t=5, v1=ab` is
+  therefore well formed with no `v1` entry (the key ` v1` is unknown), and the verdict is
+  NO_MATCHING_SIGNATURE. A stricter reading can only reject more, which is the safe side for a receiver.
+- Exactly one `t` entry is required. Two `t` entries are malformed even when they hold the same value, because
+  the header then does not say which timestamp was signed.
+- The timestamp must be `0` or 1 to 18 digits without a leading zero. That keeps `Long.parseLong` from ever
+  failing and means the digits that were signed are the digits `verify` rebuilds from the number.
+- A header with a good timestamp and no `v1` entry is not malformed. It gets NO_MATCHING_SIGNATURE, the same
+  verdict as a header that carries only `v0`.
+- With a tolerance of 0 the lab accepts only a timestamp equal to the clock. One of the pages says its
+  libraries treat 0 as "no recency check". The lab does not copy that.
