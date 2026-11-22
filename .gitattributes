@@ -5,3 +5,4 @@ mvnw text eol=lf
 *.csv text eol=lf
 vectors/** -text
 fixtures/** -text
+evidence/** -text

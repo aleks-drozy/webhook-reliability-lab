@@ -1162,3 +1162,18 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - This commit is on the branch `planted-receivers`, which is red for the four tests named in T6. It is committed
   before those tests are fixed, because running them prints the scoreboard rows. The tag `planted-registered` is
   put on it. Tags are local and can be moved, so they show order only.
+### V2. Round 1, committed unchanged (2026-11-22)
+
+- Command, from the repo root in PowerShell, at the commit tagged `planted-registered`:
+  `java src\main\java\lab\Main.java scoreboard --round 1 --frozen-at 71b473e05c168983231387148a45362c19b765bc --write evidence/round1.txt`.
+  The hash is the full hash of the commit tagged `checks-frozen`. Exit code 0, 9.8 seconds by `Measure-Command`.
+- It printed 13 planted items registered, 13 CAUGHT, 0 SURVIVED, 0 DID_NOT_RUN, and 0 false alarms for the
+  reference receiver. For every item the killing checks were the same list as the prediction (V1).
+- `evidence/round1.txt` is the file Java wrote, committed as it is (SHA-256
+  `5b5b7ab7f34725fb79b8a9e35581e351707bae978d394d09f26e8ba5a060ec51`). `evidence/** -text` was added to
+  `.gitattributes` in the same commit, because this machine has `core.autocrlf` set to true and a checkout would
+  otherwise change its line ends. The tag `round1` is put on that commit.
+- Nothing survived, so spec section 8 step 5 applies: the same separate agent adds harder receivers and the run is
+  repeated as round 1b with both sets kept. This build cannot start agents (build rules), so round 1b is left to
+  the orchestrator. Whoever writes those receivers has not seen this result only if they are a new agent that
+  does not read this file or the evidence folder.
