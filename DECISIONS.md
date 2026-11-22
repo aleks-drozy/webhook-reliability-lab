@@ -1300,8 +1300,10 @@ this repo on 2026-11-22 unless it says scratch run.
   a round file that names the commit holding the checks, so that file can only be written after the commit.
   `ReadmeBlocksTest` failed there too, because the README blocks were pasted after it. Its `verify`: 95 tests,
   1 failure, 1 error, 1 skipped, and those two were the only ones that did not pass.
-- The next commit holds `evidence/round2.txt`, `evidence/traceability.csv`, the README, `RULES.md` and this
-  section, and is green. `main` is fast-forwarded to it and the local tag `round2` is put on it.
+- The next commit, `1d67665`, holds `evidence/round2.txt`, `evidence/traceability.csv`, the README, `RULES.md`
+  and this section, and is green: 95 tests, 0 failures, 0 errors, 1 skipped (the stub). `main` is fast-forwarded
+  to it and the local tag `round2` is put on it. Under `src/main/java/lab/check` and `lab/sender` it changes
+  comments only (the W numbers), as `git diff 7ea10a3 1d67665` shows, so the round 2 file still describes it.
 - Maven ran with this build's Maven home (B2) throughout.
 
 ### W2. The stale replay is now a replay (major, code and security lens) (2026-11-22)
