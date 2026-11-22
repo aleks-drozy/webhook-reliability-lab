@@ -2,13 +2,14 @@ package lab;
 
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import lab.check.IdemChecks;
 import lab.report.Counts;
 
 /** Command line entry point. The demo scripts start this file with the JDK source launcher. */
 public final class Main {
 
     static final String DEMO_LINE = "Webhook Reliability Lab skeleton: build and demo wiring only, no checks yet.";
-    static final String USAGE = "usage: demo | counts";
+    static final String USAGE = "usage: demo | counts | idempotency";
 
     private Main() {
     }
@@ -33,6 +34,9 @@ public final class Main {
         }
         if (args[0].equals("counts")) {
             return counts(out);
+        }
+        if (args[0].equals("idempotency")) {
+            return IdemChecks.print(out);
         }
         out.println(USAGE);
         return 2;

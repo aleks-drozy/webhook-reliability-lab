@@ -328,3 +328,104 @@ Sections are added as the build goes on. Every figure here comes from a command 
   modules 4 to 6 each land on their ceiling, the total after module 6 would be about 3,031, which is above the
   2,600 checkpoint. That is a projection from the budget, not a measurement. The manager should expect the cut
   order of spec section 16 to apply at the size checkpoint after module 6.
+
+## Module 4: idempotency store, its seven checks and the rule register
+
+### K1. The doc pages behind RULES.md were read on 2026-11-22 (2026-11-22)
+
+- Opened tonight, all named in spec section 1: the Stripe webhooks page, the Stripe idempotent requests page,
+  the Whippy introduction page, the ElevenLabs webhooks page, the Intercom article and the Amazon Builders'
+  Library article. The stripe-mock repository and the n8n proposal were not opened: no rule rests on them.
+- How: each page was first read through the fetch tool, which answers questions about a page. The Whippy,
+  ElevenLabs and Amazon pages were then downloaded with `curl` into `C:\scratch\webhook-m2\pages`, outside the
+  repo, and every phrase quoted or paraphrased in `RULES.md` was found in their text. The two Stripe pages came
+  back from the fetch tool as page text. Nothing was copied into the repo except paraphrases and short phrases.
+- R4, Stripe: the section on duplicate events does suggest logging the ids of processed events and skipping
+  logged ones. Marked provider advice.
+- R13, Stripe: the sentence S1 pointed to is in the section on event ordering: do not use `created` to work out
+  event order or whether an event was already processed. Marked provider advice.
+- R6, Whippy: the ordering section says creating and sending a message gives "approximately 4 events", one
+  `message.created` and three `message.updated`. Marked provider advice, as a statement that supports the rule.
+- R4, Whippy: the envelope table describes `request_id` as a unique id for the delivery attempt. Marked not
+  applicable for this provider.
+- ElevenLabs: the top-level fields are `type`, `data` and `event_timestamp`; no event id field is named. The
+  page says a retried payload is identical, asks for an idempotent handler, and says to de-duplicate with
+  `event_timestamp` and event-specific identifiers such as `conversation_id`. R4, R6 and R13 are marked lab
+  design choice and R5 provider advice. The spec's starting value for R13 ("differs") is not one of the three
+  marks, so that cell is lab design choice with the difference written out.
+- Intercom: the address in spec section 1 (`...-with-actions`) answers with a 301 to
+  `https://www.intercom.com/help/en/articles/10576235-designing-and-using-your-apis-with-data-connectors`. The
+  idempotency sentence is in its section "Other considerations". `RULES.md` records both addresses.
+- Amazon: the spec expected an empty page shell. Tonight the article text came back both to the fetch tool and
+  to a plain `curl` download, and the parameter mismatch and stored-parameters passages were found in it. So it
+  is cited with its URL and read date, not as "from the research note of 2026-11-21, not re-opened".
+- The idempotency statements on the Stripe page are each qualified "for API v1". The page says API v2 behaves
+  differently. `RULES.md` says the lab follows the v1 statements.
+
+### K2. Text addressed to AI agents on four pages, not acted on (2026-11-22)
+
+- Both Stripe pages open with a block for agents that points to skills and plugins and tells the reader to
+  install a command line tool and run a setup command. The Whippy page has a line for AI agents that points to
+  an index file and to markdown versions of its pages. The ElevenLabs page has a similar line.
+- None was acted on. No command was run, and no index file or markdown version of any page was opened. Page
+  text is data. Nothing in `RULES.md` or in the code came from those lines.
+
+### K3. Choices inside the idempotency store (2026-11-22)
+
+- None of these is stated by a page. They are listed in `RULES.md` as the lab's choices.
+- Validation runs first, before the key is looked up, so a request that fails it leaves no trace at all.
+- A key whose operation is still running answers IN_PROGRESS_CONFLICT whatever the request bytes are. Only a
+  finished, saved key is compared for a mismatch.
+- The fingerprint is the SHA-256 of the request bytes in lowercase hex, compared with `equals`. It is not a
+  secret, so no constant-time compare is needed.
+- Expiry follows plan point P15: a saved key is gone when `now - savedAt >= ttlSec`. A replay does not move
+  `savedAt`. A marker (a key whose operation is running) does not expire.
+- If the operation throws, the marker is removed and the exception is passed on unchanged. An operation that
+  returns null gets a NullPointerException with a message, and its marker is removed too, because a null
+  response is how the store marks a running operation.
+- The map is only touched inside `synchronized (this)` blocks. The operation runs between them, outside the
+  lock, so a nested or concurrent call with the same key gets its conflict at once.
+
+### K4. The shared clock and the checks (2026-11-22)
+
+- The plan fixes `IdemCheck` as `Function<Supplier<Idempotency>, CheckResult>`, so a check cannot hand a clock
+  to the store. ID7 must still move time. So `IdemChecks.CLOCK` is a public static `AtomicLong`: every check
+  sets it to a fixed start time first, and `IdemChecks.referenceStore()` builds stores on `CLOCK::get` with
+  `IdemChecks.TTL_SEC` (86400). A store judged later, a planted one included, must read its time from
+  `IdemChecks.CLOCK`. The checks run one at a time, which the repo's concurrency limit already requires.
+- ID5 in the catalogue makes the nested call of plan point P14: the operation calls `execute` again with the
+  same key. The two-thread version with the `started` and `release` latches is in `IdempotencyRulesTest` only.
+  Each latch wait has a 10 second limit, so a broken store fails the test instead of hanging it.
+- `IdemChecks.run` turns a RuntimeException from the store into ERROR. `IdemChecks.print` is the work behind
+  the `idempotency` command: one line per check with the id, the status, the doc URL from `Rules` and what was
+  seen, and exit code 1 if any line is not PASS. `Rules.byId` was added for that lookup.
+- `Main` got one branch and one usage word. `MainTest` does not pin the usage text, so it needed no change.
+  Module 8 adds the usage and exit code test for every command.
+- `RULES.md` says the receiver checks R1 to R13 are not written yet. Module 6 should change that paragraph when
+  it adds them.
+
+### K5. How the checks were tried (2026-11-22)
+
+- In the repo: a test-local store with no memory, which runs every operation, gets FAIL (not ERROR) from all
+  seven checks.
+- A scratch run, not kept: three copies of `IdempotencyStore`, each with one change, were compiled into
+  `C:\scratch\webhook-m2\mutants` and put ahead of `target/classes` on the class path for the `idempotency`
+  command. Expiry with `>` in place of `>=` failed ID7 only. Running a saved 500 again failed ID3 only. Skipping
+  the fingerprint compare failed ID4 only. The copies were then deleted. These are not the planted stores of
+  spec section 8, which belong to the separate author.
+
+### K6. This module is over the plan's size ceiling (2026-11-22)
+
+- `java src\main\java\lab\Main.java counts` after this module prints 2378 Java lines in 49 files, longest line
+  120 characters (`ReceiversTest.java` line 37), largest class 172 lines (`ReceiversTest.java`). Module 3 ended
+  at 1941 (C7), so this module added 437. The plan's ceiling for it was 330 and its running ceiling was 1,781.
+- Where the lines went, counted the same way: 291 in main code (146 in `IdemChecks`, 73 in `IdempotencyStore`,
+  39 in `Rules`, 29 in the seven small types, 4 in `Main`) and 146 in the two test classes.
+- A first full draft measured 496. It was cut to 437 by dropping a `MainTest` test of the new command (module 8
+  owns that test), a banned-word test in `RulesDocTest` (the criterion 21 grep covers it), and a duplicate test
+  of the catalogue order, and by writing the outcome enum on one line. Kept on purpose: the seven named tests
+  and the two-thread test (required), the no-memory store test (it shows each check can FAIL), and the test of
+  an operation that throws (store behaviour the plan names).
+- The four modules so far are 597 lines over the running ceiling. The 2,600 checkpoint after module 6 is 222
+  lines away, and modules 5 and 6 have ceilings of 440 and 320. The manager should expect the cut order of spec
+  section 16 to apply at that checkpoint.
