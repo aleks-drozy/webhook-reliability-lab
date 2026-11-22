@@ -2,9 +2,22 @@
 
 Tests whether a system that receives payment and messaging notifications stays correct when those notifications arrive twice, late, out of order or forged.
 
-A seeded simulator sends signed webhooks to mock receivers and injects faults on purpose. The events are synthetic and the secrets are made up.
+**The problem.** Payment and messaging services send automatic notifications, called webhooks, to the systems
+that use them. A webhook can arrive twice, late or out of order, and anyone can try to send a forged one. A
+careless receiver can then fulfil an order twice, lose an update or act on a fake payment.
 
-The demo's fault matrix, from `java src/main/java/lab/Main.java sample`:
+**What the lab does.** A simulator sends signed webhooks with those faults mixed in. They go to a correct receiver
+and to receivers broken on purpose. Named checks then judge every answer and the final state. The events and
+secrets are made up, and nothing leaves the machine.
+
+**What it shows.** In the real run below, the correct receiver answered every delivery as expected. The careless
+receiver beside it skips the signature check, so it accepted every forged, stale or tampered delivery.
+
+**Run it.** Type `.\demo.cmd` on Windows or `./demo.sh` elsewhere. It needs JDK 22 or newer, and no Maven, no
+network and no account.
+
+Output of `java src/main/java/lab/Main.java sample`, the same table the demo prints. The build fails if this block
+and the command differ.
 
 <!-- sample:start -->
 ```text
@@ -27,6 +40,9 @@ missing or malformed header                                1490  4xx     1490 of
 ```
 <!-- sample:end -->
 
+Each row is one kind of fault. A cell "N of M" means N of the M deliveries of that kind got the answer a correct
+receiver gives. A 2xx answer accepts a delivery and a 4xx answer rejects it.
+
 ## What this shows
 
 - Java with no runtime dependency, and test automation with JUnit 5.
@@ -37,9 +53,9 @@ missing or malformed header                                1490  4xx     1490 of
 - Duplicate deliveries, which is what retries cause, plus twin events and out-of-order arrival.
 - Idempotency: an idempotency key store with one named check per rule.
 
-<!-- Role line: a draft for Alex to confirm before anything is pushed. -->
-Commissioned and directed by Alex. Designed, written and tested by AI coding agents to his brief. Verified by the
-tests and the scoreboard in this repo.
+Role line, a draft for Alex to confirm or rewrite before anything is pushed:
+
+Commissioned and directed by Alex. Designed, written and tested by AI coding agents to his brief. Verified by the tests and the scoreboard in this repo.
 
 ## How to run
 
@@ -65,6 +81,9 @@ against the reference receiver), `idempotency`, `scoreboard`, `probe` (loopback 
 
 The Python file is a second implementation in Python of the signature check. It recomputes every vector with its
 own code. AI agents wrote both sides, so a pass shows that the two agree and nothing more.
+
+`CHEAT_SHEET.md` explains the lab in plain words: how it works, a glossary, the build's history, and what it does
+not do.
 
 ## Numbers
 

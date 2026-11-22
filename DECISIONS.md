@@ -1601,3 +1601,60 @@ under 4850 (W6). Each is a README limit now.
 
 - This pass made `C:\scratch\webhook-devops-clone`, `C:\scratch\webhook-cold-repo` and
   `C:\scratch\webhook-devops-logs`, and deleted them when it was done.
+
+## Docs pass: the README first screen and the cheat sheet
+
+Written by the AI agent acting as technical writer, from the code at `12cd565` and the commands run in this pass.
+No Java, test, data or evidence file changed in this pass, so the line count and the checks are as E2 left them.
+
+### X1. The README first screen (2026-11-22)
+
+- Above the sample block the README now has four short paragraphs for a reader who is not an engineer: the
+  problem, what the lab does, what the run below shows, and the one command to run. Below the block, one line says
+  how to read an "N of M" cell. No sentence there is over 25 words (`ReadmeFirstScreenTest`), and none of them holds
+  a figure, so none can drift from the sample block.
+- The sample block is unchanged: `java src/main/java/lab/Main.java sample` printed the same table in this pass. The
+  rest of the README keeps the order of spec section 12.
+- The role line is the text of D26 in the planning notes, word for word, now on one line. Before, a draft marker
+  sat above it in an HTML comment, which does not show on a rendered page. It now has a visible line above it:
+  "Role line, a draft for Alex to confirm or rewrite before anything is pushed".
+- One line in "How to run" points to `CHEAT_SHEET.md`.
+
+### X2. The cheat sheet (2026-11-22)
+
+- `CHEAT_SHEET.md` follows spec section 13 and adds what the brief for this pass asked for: a step-by-step account
+  in plain words, a glossary, the numbers with the command behind each, and what the lab does not do. Its stories
+  come from `git log` and this file: the three the spec names (raw body, twins and real repeats, testing the tests,
+  with the review and round 2), and two from the build log (the restart after the usage limit, C6, and the line
+  cap, F1, F2, Z2 and Z3).
+- The core walk follows the code as it is now. W7 moved the two threads of ID5 into `IdemChecks`, with one latch,
+  where the spec speaks of a two-thread test with latches. The cheat sheet walks the check and names the test that
+  shows a blocking store fails without hanging.
+- The answer to the question about a provider with no event id says the alternate receiver was cut (Z2). The
+  spec's draft answer pointed to that receiver.
+- Provider names appear in the hard questions and in the checklist, as spec section 13 writes them, and only as
+  references to the providers' public docs. The checklist item about reading a real job posting first does not
+  name the company: the plan's conditions allow no target company name in any repo except as a doc citation.
+- The drills warn that the repo sits on the enforced cap, so any added line fails `StructureTest` until Alex
+  decides Z3.
+- Every figure in its section 7 was printed by a command in this pass, listed beside it, except the cold-cache
+  time, which is quoted from `evidence/timings.txt`.
+
+### X3. Commands run in this pass (2026-11-22)
+
+- `Measure-Command { .\demo.cmd }`: 14.7 s, exit code 0, last line `report/index.html`. It printed "no violation
+  found in 1000 seeded runs, 0 false alarms", "13 planted, 13 caught, 0 not caught", 7 of 7 idempotency rules and
+  7 of 7 probe cases for the reference receiver.
+- `counts`: 4850 Java lines in 94 files. `scoreboard`: 13 CAUGHT, 0 false alarms, exit code 0. `vectors`: 34 of 34
+  as expected, exit code 0. `idempotency`: seven PASS lines, exit code 0. `python -I tools\check_vectors.py
+  vectors\vectors.tsv`: 34 rows checked, 0 problems, exit code 0, 0.18 s. `probe --url http://example.org/hook`
+  with the scheme and secret variable set: `refused: host is not loopback`, exit code 2. The criterion 14 command
+  in Git Bash: exit code 0.
+- Full build with this project's Maven home (B2), before the docs changed: `Tests run: 95, Failures: 0, Errors: 0,
+  Skipped: 1`, BUILD SUCCESS, 39.5 s by `Measure-Command` (Maven total time 35.489 s). The build was run again
+  after these files were written and before the commit; the commit message gives its result.
+- The greps of criterion 21 matched nothing, and the two files hold no byte at or above 128 and no control
+  character.
+- A slip in this pass: a scratch Python edit opened `CHEAT_SHEET.md` for writing before its encoding step failed,
+  which emptied the file before it was ever committed. It was written again in full, with the same text and the
+  same changes, and checked with the greps above. Nothing committed was touched.
