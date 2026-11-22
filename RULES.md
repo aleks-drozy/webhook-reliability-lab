@@ -54,7 +54,8 @@ one of three marks, a paraphrase of the page, its URL and the date it was read:
   page where the page says something else.
 - `not applicable for this provider`: the rule needs something the page does not document.
 
-The starting values came from a reviewer's reading, and each one was checked against its page on 2026-11-22.
+The starting values came from an AI reviewer's reading in the planning notes (not in this repo), and each one
+was checked against its page on 2026-11-22.
 The two Stripe cells that depended on a sentence being found (R4 and R13) were found, so both are provider
 advice. The ElevenLabs R13 cell, which the starting table described only as differing, is marked lab design
 choice. Where a page's advice differs from the lab's rule, the cell says how without calling that advice wrong.

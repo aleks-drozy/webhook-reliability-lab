@@ -29,7 +29,7 @@ import lab.sig.SignatureScheme;
  * carries an event that would change the state if it were applied (plan point P19), with one exception: the
  * last delivery re-sends one accepted first delivery, the very same request, after the clock has moved on by
  * more than MIN_SKEW_REJECTED. That is a stale replay in the strict sense, and a receiver that answers a seen
- * event id before it checks the timestamp gets it wrong (review of 2026-11-22, DECISIONS.md W).
+ * event id before it checks the timestamp gets it wrong (review of 2026-11-22, DECISIONS.md W2).
  */
 public final class FaultSchedule {
 

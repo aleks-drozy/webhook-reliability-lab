@@ -80,7 +80,7 @@ class IdempotencyRulesTest {
             throw new IllegalStateException("operation failed");
         }));
         assertEquals(new IdemResult(IdemOutcome.EXECUTED, OK), store.execute("k", REQUEST, r -> true, () -> OK));
-        // An Error leaves nothing saved either, so the key is not blocked (review of 2026-11-22, DECISIONS.md W).
+        // An Error leaves nothing saved either, so the key is not blocked (review of 2026-11-22, DECISIONS.md W7).
         assertThrows(AssertionError.class,
                 () -> store.execute("e", REQUEST, r -> true, () -> { throw new AssertionError(); }));
         assertEquals(new IdemResult(IdemOutcome.EXECUTED, OK), store.execute("e", REQUEST, r -> true, () -> OK));
@@ -89,7 +89,7 @@ class IdempotencyRulesTest {
     /**
      * The ID5 check uses two threads and a latch (IdemChecks). A store that holds a lock for the whole call makes
      * the second caller wait instead of answering with a conflict. The check must give FAIL for it, after its
-     * wait limit, and not hang. Found in the review of 2026-11-22 (DECISIONS.md W).
+     * wait limit, and not hang. Found in the review of 2026-11-22 (DECISIONS.md W7).
      */
     @Test
     void id5AStoreThatMakesTheSecondCallerWaitFailsAndDoesNotHang() {

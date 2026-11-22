@@ -124,7 +124,7 @@ public final class ConsoleReport {
 
     /**
      * Part 4: the planted receivers scored now, with the current checks, and labelled so. The figures are not
-     * typed in: before 2026-11-22 a fixed line said that round 2 was not run (DECISIONS.md W). The rounds
+     * typed in: before 2026-11-22 a fixed line said that round 2 was not run (DECISIONS.md W8). The rounds
      * recorded so far are named, and ScoreboardTest holds the scoreboard to the latest one. Survivors come first.
      */
     private void planted(List<Planted> planted) {

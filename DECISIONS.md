@@ -1,7 +1,8 @@
 # Decisions: webhook-reliability-lab
 
 Non-obvious calls made while building this repo, with the date. Written by the AI agents that built it.
-Sections are added as the build goes on. Every figure here comes from a command run in this repo.
+Sections are added as the build goes on. Every figure here comes from a command run on this machine. Figures
+from scratch runs outside the repo are marked as scratch runs and cannot be reproduced from a clone.
 
 ## Build and toolchain log
 
@@ -284,14 +285,16 @@ Sections are added as the build goes on. Every figure here comes from a command 
 - For the four one-off types the note id is null, so the key is (type, object id). For `order.note_added` the
   note id is part of the key, so two real notes for one order are two effects and both are applied (rule R6),
   while a twin of either note lands on the effect that is already there (rule R5).
-- This is the relevant receiver for a provider whose deliveries carry no stable event id: it never needs one.
+- This is the relevant receiver for a provider whose deliveries carry no stable event id: it is written so that
+  it does not need one.
 - It calls the scheme's `verify` and `EventCodec.decode` itself and shares no step code with the reference
   receiver.
 
 ### C4. Ids in the order book lines, and one extra method (2026-11-22)
 
 - Ids come from signed events, so they may hold any character. `lines()` writes each order id and note id so
-  that a line is always ASCII and two different states never give the same line. ASCII letters, digits, `_`,
+  that a line is always ASCII and is written so that two different states give different lines. ASCII letters,
+  digits, `_`,
   `-` and `.` stay as they are. Any other character becomes a percent sign and 4 hex digits of its UTF-16 code
   unit (a space is `%0020`, a comma `%002c`, a percent sign `%0025`). An empty id becomes a lone percent sign,
   which no other id can give. Without this, one note `a,b` and two notes `a` and `b` would print the same line.
@@ -1281,3 +1284,256 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   committed before the four tests were fixed, so that no test output could show the scoreboard before the
   predictions were fixed. The commit that holds V3 to V7 is green, and `main` is fast-forwarded to it. The branch
   is left in place. Nothing was pushed.
+
+## Review findings 2026-11-22
+
+The code, security, honesty and adversarial reviews of 2026-11-22 sent 34 findings: 12 from the code and security
+lens, 11 from the honesty lens and 11 from the adversarial lens, 8 of them major. This section logs each one and
+what was done, and was written by the AI agent that fixed them. Every figure here comes from a command run in
+this repo on 2026-11-22 unless it says scratch run.
+
+### W1. How this pass ran, and its commits (2026-11-22)
+
+- The work is on the local branch `review-fixes-2026-11-22`, cut from `main` at `c78b1b5`. Nothing was pushed.
+- Commit `7ea10a3acd07efc388b47ef825689bab23c66d85` holds every code change of W2 to W9. It is red on purpose,
+  the same way the predictions and round 1 commits were (V7): `ScoreboardTest` must compare the scoreboard with
+  a round file that names the commit holding the checks, so that file can only be written after the commit.
+  `ReadmeBlocksTest` failed there too, because the README blocks were pasted after it. Its `verify`: 95 tests,
+  1 failure, 1 error, 1 skipped, and those two were the only ones that did not pass.
+- The next commit holds `evidence/round2.txt`, `evidence/traceability.csv`, the README, `RULES.md` and this
+  section, and is green. `main` is fast-forwarded to it and the local tag `round2` is put on it.
+- Maven ran with this build's Maven home (B2) throughout.
+
+### W2. The stale replay is now a replay (major, code and security lens) (2026-11-22)
+
+- Finding: the `STALE_REPLAY` row was a new event for the unpaid order, signed with an old timestamp. Nothing
+  re-sent an accepted delivery after the tolerance, so a receiver that answers 2xx to a seen event id before it
+  checks anything passed every check (the reviewer's scratch run).
+- Fixed. `FaultSchedule` adds one more draft at the end of every schedule: a stale replay of one accepted first
+  delivery, chosen by the seed, with the very same `Delivery` object. Its send time is the previous send time
+  plus a normal step plus `MIN_SKEW_REJECTED`, so it is more than `MIN_SKEW_REJECTED` seconds older than its
+  signature and outside every tolerance a lab run allows. The clock still only moves forward, so that assertion
+  in `FaultScheduleTest` is unchanged. The fresh stale events stay, so plan point P19 still has a stale row that
+  would change the state.
+- The extra draft takes its random numbers after all the others, so every earlier delivery of a seed is the same
+  bytes as before. In the README sample only the stale replay row changed: 1488 sent became 2488, one more per
+  seeded run.
+- Test changed: `FaultScheduleTest.onlyADeliveryThatMustBeRejectedWouldChangeTheExpectedState` now allows the
+  one exception, the last delivery, and requires it to be a `STALE_REPLAY` that is the same object as an earlier
+  delivery. It asserts more than before, not less.
+- Regression test: the first of two new receivers in `SeededInvariantsTest.brokenReceiversFailTheInvariantsTheirFaultBreaks`
+  answers 200 to any event id it has seen before it verifies. It must fail I4 in each of 20 seeds.
+
+### W3. I3 drains around each delivery that must be rejected (major, code and security, adversarial) (2026-11-22)
+
+- Finding: I3 compared the state digest across `accept` only, and a correct receiver changes state only in
+  `drain`, so a receiver that rejects a delivery but queues it anyway passed I3.
+- Fixed in `LabRun.deliverAll`. Before a delivery that must be rejected the receiver is drained, then the
+  digest is taken, then the delivery is accepted, and the receiver is drained again before the digest is
+  compared. R10 lets a receiver be drained at any point. The seeded drain points are unchanged: the random
+  number is still drawn first for every delivery. A delivery that must be accepted but got a 4xx is still judged
+  across `accept` alone, because a drain after it would also apply the earlier deliveries still queued. I4 fails
+  that case anyway.
+- I3's message is unchanged: it counts deliveries that must be rejected plus any other that got a 4xx, as it did.
+- Checked by reverting the two drains on the working tree: the new regression receiver below then got
+  `I3 PASS` (seed 0: 0 of 10), and with the drains it fails. The drains were put back before the commit.
+- Regression test: the second new receiver in `SeededInvariantsTest` calls `record` on any delivery it answers
+  with a 4xx. It must fail I3 and I1 in each of 20 seeds.
+- `CheckRunnerTest` still expects a stub that answers 200 and never queues anything to pass I3. That is right:
+  its state never changes.
+- Also fixed (minor, adversarial): the I1 message counted missing plus extra lines over the expected lines only,
+  which could print "6 of 4". The total is now the number of distinct lines the two sides hold.
+- `LabRun.judge` now takes the result of `Checks.verdict` (one verdict rule, as the code lens asked).
+
+### W4. A delivery copies its body (major, adversarial) (2026-11-22)
+
+- Finding: `Delivery` handed out its `byte[]`, and the checks send the same static arrays to every receiver, so
+  a receiver that changed the body changed the fixtures for every receiver scored after it in the same JVM.
+- Fixed as the reviewer proposed: a compact constructor stores `body.clone()` and `Map.copyOf(headers)`, and
+  `body()` returns a clone.
+- Regression test: `CheckRunnerTest.aReceiverThatChangesTheBodyItGotCannotChangeTheNextResult` runs R1 with a
+  receiver that blanks the body it gets, then requires the reference receiver to pass R1. R1 sends the same
+  static body to both. It runs one rule check, not all 13, for the line cap (W6).
+
+### W5. Round 2 and the traceability table (2026-11-22)
+
+- Round 2 is the round 1 set scored with the checks of W2 and W3. Command, in PowerShell from the repo root:
+  `java src\main\java\lab\Main.java scoreboard --round 2 --frozen-at 7ea10a3acd07efc388b47ef825689bab23c66d85 --write evidence/round2.txt`.
+  Exit code 0, 11.8 s by `Measure-Command`. SHA-256 of the file Java wrote:
+  `355cdfd436089157b4a073130bb2a0a1ccb7220cde5a0ae92fca3887c600bbe3`. It is committed unchanged.
+- It printed 13 caught, 0 survived, 0 did not run, and 0 false alarms for the reference receiver. Four kill
+  lists grew by I3: P01, P03, P05 and P06. The other nine are the same as round 1. The predicted column is the
+  round 1 prediction, unchanged: no new prediction was written for round 2.
+- This is called round 2 and not round 1b: round 1b in the build brief means harder receivers from the separate
+  author, which is still not run (W12). The checks changed because a review found gaps, not because an item
+  survived.
+- `Scoreboard.ROUNDS` lists the round files, and `ScoreboardTest` takes the last one as the latest round, so
+  the next round is added in one place.
+- Traceability (minor, code and security, adversarial and honesty lenses): each invariant and vector check is
+  filed under one rule, so the old `planted_caught` column credited R7 with P01, R1 with P11, R6 with P02 and
+  P04, and so on. The table now has the columns `caught_by_own_check` (the check whose id is the rule's id) and
+  `caught_only_by_shared_checks` (items that only the invariants or vector checks filed under the rule failed).
+  A rule whose own check failed nothing says `teeth not measured`. Every rule R1 to R13 has at least one item in
+  its own column in the table `trace` wrote. `ReportFilesTest` was changed to the new header and lines.
+- V6 says every rule names at least one planted item that its checks caught. That was true of the old column,
+  which counted shared checks, and is true of the new own-check column. The README now says what the shared
+  column does not show.
+
+### W6. The line cap: what was freed, and the cap left as it is (major, code and security lens) (2026-11-22)
+
+- Finding: the repo sat on the enforced cap of 4850 (Z3), so any fix turned `StructureTest` red. The cap was
+  not raised. It stays at 4850 for Alex to confirm or reverse (Z3).
+- Freed, as the review named: the one-element receiver loops in `ReceiversTest`, `ReceiverRulesTest` and
+  `SeededInvariantsTest`; `LabRun.judge` on `Checks.verdict`; one `EventCodec.respace` for `VectorGenerator`,
+  `FaultSchedule`, `RuleChecks`, `ReceiversTest` and `Probe` (the bytes are the same for every body they
+  re-space, except the probe's note, which now also gets a space after each colon; the vector file's pinned
+  SHA-256 still holds). That was not enough for the majors, so these were also simplified: `Main.run` is one
+  switch, `Counts` puts the line feed in each format, `LineCounter` sorts the file walk in one stream,
+  `Hmac.newSha256Digest` replaces three copies of the SHA-256 lookup, and the hand-written two-thread ID5 test
+  went into the catalogue check (W7).
+- Even so the majors, the honesty fixes and the demo time (W8) used the room, and several minor fixes did not
+  fit. They are declined in W10 and listed under Limits in the README. `counts` now prints 4850 Java lines in 94
+  files, the enforced cap exactly. Before the cuts the full set of fixes measured 4987.
+- The counts line now says "the build brief, which is not in this repo" where it said "the spec" (W11).
+
+### W7. ID5 with two threads, and an Error in the operation (minor, adversarial) (2026-11-22)
+
+- Finding: the catalogue's ID5 made its second call from inside the operation, on the same thread, so a store
+  that holds a re-entrant lock for the whole call passed. Fixed: the first call's operation starts a second
+  thread that makes the same call, and waits on a latch for its answer for 5 seconds at most. A store that
+  makes the second caller wait gives no answer in time and FAIL, not a hang. The limit is a wait limit, not a
+  sleep (`grep -rn "Thread.sleep" src` still prints nothing).
+- The hand-written two-thread test in `IdempotencyRulesTest` did the same thing for the lab's store only, so it
+  was replaced by `id5AStoreThatMakesTheSecondCallerWaitFailsAndDoesNotHang`, which runs the catalogue check on
+  a store that locks the whole call. `id5ACallMadeWhileTheFirstIsRunningGetsAConflict` still passes, and it now
+  runs two threads, so criterion 10 still holds. No assertion about the lab's store was dropped: the two-thread
+  conflict, the one run and the saved response are all judged by the catalogue check.
+- This moves the one two-thread place of spec section 6 from a JUnit test into the check, so the demo also starts
+  that thread once. That is a deviation from the letter of the concurrency limit, recorded here.
+- Finding: only a `RuntimeException` removed the in-progress marker, so an `Error` in the operation blocked the
+  key for good. Fixed with `try` and `finally`: the marker is removed whenever the operation did not return a
+  response. Regression: `anOperationThatThrowsLeavesNothingSaved` now also throws an `AssertionError` and then
+  requires the same key to run.
+
+### W8. The demo: work done once, and part 4 (minor, code and security, honesty, adversarial) (2026-11-22)
+
+- Finding: the reference receiver's 1000 seeded runs were made twice, and each of I1 to I6 ran the lab again
+  over its seeds. Fixed: `ConsoleReport.run` makes the first correct receiver's runs once for the matrix and
+  part 3, and the six invariant checks of one catalogue list share one set of runs per receiver factory.
+- Re-timed: `Measure-Command { .\demo.cmd }` gave 15.2 s and 15.3 s, exit code 0, last line
+  `report/index.html`, on an idle machine. The README quotes 15.3 s and says the time depends on load.
+  `evidence/timings.txt` is still for the DevOps pass (W12).
+- Finding: part 4 printed the fixed line `round 2: not run, no receiver survived round 1`. Fixed: part 4 now
+  prints the live result labelled `current checks` and names the round files recorded so far. It does not read
+  the counts of each round from the files, which would not fit under the cap, so it deviates from spec section
+  10 item 4; the README has the round 1 and round 2 tables. `MainTest` was changed to the new line.
+
+### W9. Test and cross-check fixes (minor, code and security, adversarial) (2026-11-22)
+
+- `SchemeTest`: the constant-time guard now also requires `TimestampedHexScheme.java` to call
+  `Hmac.constantTimeEquals(` and not to hold `.equals(candidate`.
+- `RulesDocTest`: the marks are counted on the four table rows for R4, R5, R6 and R13 only, exactly 3 per row.
+- `HttpProbeTest`: `http://127.0.0.1@example.org/` and `http://127.0.0.1:80@example.org/` are in the refused list.
+- `tools/check_vectors.py`: number cells must be an optional minus sign and digits with no leading zero, so a
+  cell such as ` 1_800_000_610 ` is a problem. Tried on a copy in `C:\scratch\webhook-review-fix`: 1 problem,
+  exit code 1. The committed file: 34 rows checked, 0 problems.
+
+### W10. Declined for the line cap, and listed under Limits (minor) (2026-11-22)
+
+Each of these was built and measured in this pass and then taken out again, because the majors had to fit
+under 4850 (W6). Each is a README limit now.
+
+- Probe (code and security, adversarial): no connect or request time limit, and a closed port ends with a stack
+  trace and exit code 1. The fix (5 and 10 second limits, `cannot reach <url>` with exit code 2) and its test cost
+  about 23 lines by `counts`. A refused loopback connection failed in under half a second here (scratch run), so
+  only a listener that accepts and does not answer can hang the probe.
+- HTTP adapter (code and security, adversarial): any method and any path that starts with `/webhook` reach
+  `accept`, `/statefoo` returns the state, a receiver that throws in `accept` leaves the client with no status,
+  the body is read with no limit, and the demo and tests write `127.0.0.1` although the server binds
+  `InetAddress.getLoopbackAddress()`, which is `::1` when the JDK prefers IPv6. The routing, 404, 405, 413 and 500
+  version cost about 35 lines with its test, and a `url(path)` method alone 6. Only the class comment changed: it no
+  longer says "never", and it lists these limits.
+- `scoreboard --write` (code and security): overwrites its file. The refusal and its test cost about 8 lines. Round
+  files are committed, so an overwrite shows in `git status`.
+- Unknown event types (adversarial): an event of an unknown type that is not the lab's flat five-field shape, or
+  a known type with no `note_id` key, gets a 4xx. Reading only `id` and `type` for unknown types cost about 10 lines.
+  The README states R11 for the lab's event shape only.
+- The positive host cases in `HttpProbeTest` (localhost and `[::1]` pass the host check) went with the probe fix.
+
+### W11. Honesty wording (2026-11-22)
+
+- README, separation (major): the section on how the lab was tested now states that the author read the decision
+  log and the build plan and listed git state in the original folder, that `git diff --stat` in the copy showed
+  the deleted file names and line counts, and that the author saw the round 1 statuses in failing test output
+  after its files were copied back (T1, T6).
+- `separate-copy` stays in `planted/REGISTER.csv`, and this is why. The reads in the original folder before the
+  copy were of the two files the copy also holds (this file and the build plan) and of git metadata and folder
+  names, as the build rules for every agent ask. No check, test or vector content was opened in either folder
+  before the five files were final (T1). The build output came after the files were final and copied back (T6).
+  The marking is a judgement against the letter of spec section 8, which says the author was told not to open
+  the original folder. Alex may change it to `same-folder`; then those rows are scored separately.
+- README, predictions (major): it now says the full round 1 output was already in a build log on this machine
+  when the predictions were written, that the agent states it did not open it, and that the match is not
+  evidence of forecasting.
+- README, scratch figures (major): the counts of nine receivers, three caught and six not, and the 16 MiB figure
+  are gone from the README, which now says the list comes from a scratch run that cannot be rerun from a clone.
+  The figures stay in V4 and V5. The scratch harness `C:\scratch\webhook-lead-gaps\Gaps.java` was run again on
+  the round 2 classes: the same six survived and the same three were caught (scratch run).
+- Line 4 of this file said every figure comes from a command run in this repo. It now says this machine, and
+  that scratch figures are marked as such (S5, K5, L3, Q4, V4 and V5 hold scratch figures).
+- "The checks owner" is now "the AI agent that owns the checks" in the README, `RULES.md` says "an AI
+  reviewer's reading in the planning notes (not in this repo)", and "the spec" is "the build brief, which is not
+  in this repo" in the README and the counts line.
+- "never" was reworded in `OrderBook.java`, `ReceiverHttpServer.java` and C3 and C4 of this file.
+- `evidence/timings.txt`: the README time is now from a run in this pass and says it depends on load. The file
+  itself is for the DevOps pass (W12).
+
+### W12. Left for others, and for Alex (2026-11-22)
+
+- For the orchestrator: round 1b, which needs the separate planted-receiver author and cannot be the agent that
+  fixed this review; the DevOps pass with `evidence/timings.txt`, the clean clone, five green runs and the
+  cold-cache time; and `CHEAT_SHEET.md`, written last from the finished code. Until it exists, the stub test's
+  `@Disabled` text points to a file not yet written, and the criterion 21 grep names a missing file. The cheat
+  sheet should walk the ID5 check in `IdemChecks`, which now holds the two threads and the latch.
+- For Alex before any push: every commit, this pass's included, carries his git name and personal email as
+  author, with Claude only in the trailer. History was not changed. He decides whether to keep that or rewrite
+  authorship. He also decides on the line cap (Z3, W6), and whether `separate-copy` stands (W11).
+
+### W13. Every finding and its outcome (2026-11-22)
+
+| Lens | Severity | Finding | Outcome |
+|---|---|---|---|
+| code and security | major | stale replay is not a replay | fixed, W2 |
+| code and security | major | I3 blind to effects at the drain | fixed, W3 |
+| code and security | major | repo on the 4850 cap | lines freed, cap unchanged, W6 |
+| code and security | minor | traceability over-credits rules | fixed, W5 |
+| code and security | minor | probe has no time limits, stack trace on refusal | declined, W10 |
+| code and security | minor | HTTP adapter: IPv6 URL, prefix paths, methods, body size | declined, W10 |
+| code and security | minor | `scoreboard --write` overwrites | declined, W10 |
+| code and security | minor | demo repeats work | fixed, W8 |
+| code and security | minor | constant-time guard checks Hmac only | fixed, W9 |
+| code and security | minor | mark count over the whole of RULES.md | fixed, W9 |
+| code and security | minor | no userinfo or positive host cases | userinfo fixed, positive cases declined, W9 and W10 |
+| code and security | minor | cheat sheet, timings and round 1b missing | left for the orchestrator, W12 |
+| honesty | major | separation facts missing from the README | fixed, W11 |
+| honesty | major | predictions match read as forecasting | fixed, W11 |
+| honesty | major | README figures from an uncommitted harness | fixed, W11 |
+| honesty | minor | `evidence/timings.txt` missing | README time re-measured; file left for DevOps, W11 and W12 |
+| honesty | minor | line 4 of this file | fixed, W11 |
+| honesty | minor | traceability column and V6 wording | fixed, W5 |
+| honesty | minor | who did the work, and "the spec" | fixed, W11 |
+| honesty | minor | fixed round 2 line in the demo | fixed, W8 |
+| honesty | minor | "never" in claims | fixed, W11 |
+| honesty | minor | cheat sheet missing, stub points to it | left for the orchestrator, W12 |
+| honesty | minor | commit authorship | for Alex, history unchanged, W12 |
+| adversarial | major | I3 compares across accept only | fixed, W3 |
+| adversarial | major | Delivery shares its byte array | fixed, W4 |
+| adversarial | minor | unknown types outside the flat shape get 4xx | declined, README limit, W10 |
+| adversarial | minor | ID5 passes a store that blocks | fixed, W7 |
+| adversarial | minor | an Error blocks the key | fixed, W7 |
+| adversarial | minor | fixed round 2 line and live round 1 counts | fixed, W8 |
+| adversarial | minor | invariants credited to unrelated rules | fixed, W5 |
+| adversarial | minor | HTTP adapter methods, paths and 500 | declined, W10 |
+| adversarial | minor | probe exit code on refusal | declined, W10 |
+| adversarial | minor | I1 ratio over 1 | fixed, W3 |
+| adversarial | minor | Python reads numbers more loosely than Java | fixed, W9 |

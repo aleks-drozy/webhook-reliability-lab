@@ -28,7 +28,7 @@ public final class InvariantChecks {
     /**
      * I1 to I6 over these seeds. The six checks of one list share their runs: the first of them to judge a factory
      * runs the lab once per seed for it, and the others read those results. The factory is the key, by identity.
-     * Before 2026-11-22 each check ran the seeds again (round 2, DECISIONS.md W).
+     * Before 2026-11-22 each check ran the seeds again (round 2, DECISIONS.md W8).
      */
     public static List<Check> all(List<Long> seeds) {
         List<Long> fixed = List.copyOf(seeds);

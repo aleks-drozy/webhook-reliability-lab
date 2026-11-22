@@ -22,7 +22,7 @@ import lab.receiver.ReferenceReceiver;
 /** The scoring rule, judged with stub checks, and the scoreboard command on the real catalogue. */
 class ScoreboardTest {
 
-    /** The latest scoreboard round committed under evidence (DECISIONS.md V2 and W). */
+    /** The latest scoreboard round committed under evidence (DECISIONS.md V2 and W5). */
     private static final String LATEST_ROUND = Scoreboard.ROUNDS.get(Scoreboard.ROUNDS.size() - 1);
 
     /** Scores one item, p1, against stub checks C0, C1, ... that return these statuses in turn. */

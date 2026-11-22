@@ -29,7 +29,7 @@ import lab.sig.SignatureScheme;
  * <p>I3 drains just before and just after each delivery that must be rejected, so a rejected delivery whose
  * effect would only show at a drain is seen too. Rule R10 lets a receiver be drained at any point. A delivery
  * that must be accepted but is answered 4xx is judged across accept alone, because draining after it would also
- * apply the earlier deliveries still queued (round 2, review of 2026-11-22, DECISIONS.md W).
+ * apply the earlier deliveries still queued (round 2, review of 2026-11-22, DECISIONS.md W3).
  *
  * <p>The receiver accepts the current secret only, so a rolled delivery is accepted for the one v1 entry that
  * matches, wherever it is. The secrets, the tolerance and the default scheme come from the example config.
@@ -136,7 +136,7 @@ public final class LabRun {
         want.stream().filter(line -> !got.contains(line)).forEach(line -> differences.add("want " + line));
         int missing = differences.size();
         got.stream().filter(line -> !want.contains(line)).forEach(line -> differences.add("got " + line));
-        // Out of every distinct line the two sides hold, so the count is at most the total (review, DECISIONS.md W).
+        // Out of every distinct line the two sides hold, so the count is at most the total (DECISIONS.md W3).
         int distinct = want.size() + differences.size() - missing;
         judge("I1", Checks.verdict(differences, distinct, "order lines differ from the reference model"));
 

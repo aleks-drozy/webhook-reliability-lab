@@ -64,7 +64,7 @@ class CheckRunnerTest {
     /**
      * The checks send the same fixtures to every receiver they judge. A receiver that blanks the body it got must
      * not change what the next receiver gets: the reference receiver still passes R1 run after it. R1 sends
-     * the same static body to both (review of 2026-11-22, DECISIONS.md W).
+     * the same static body to both (review of 2026-11-22, DECISIONS.md W4).
      */
     @Test
     void aReceiverThatChangesTheBodyItGotCannotChangeTheNextResult() {

@@ -21,7 +21,7 @@ class ReportFilesTest {
     /**
      * With the registered planted receivers every receiver rule's own check failed at least one item. No planted
      * store was written (DECISIONS.md F2), so the idempotency rules say teeth not measured. Items that only a
-     * shared check failed are in the last column (review of 2026-11-22, DECISIONS.md W).
+     * shared check failed are in the last column (review of 2026-11-22, DECISIONS.md W5).
      */
     @Test
     void traceWritesOneLinePerRuleWithThePlantedItemsItsOwnCheckCaught(@TempDir Path dir) throws IOException {

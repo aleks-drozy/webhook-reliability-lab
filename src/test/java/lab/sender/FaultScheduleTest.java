@@ -70,7 +70,7 @@ class FaultScheduleTest {
      * accepted one would not, because it is a timeline event, a duplicate or a twin. A twin has a new id and the
      * same type, order, note and created value as a timeline event. A real repeat is a timeline note. The one
      * exception is the last delivery, a stale replay: the very object of an accepted delivery sent before it,
-     * which changes nothing because it was applied already (review of 2026-11-22, DECISIONS.md W).
+     * which changes nothing because it was applied already (review of 2026-11-22, DECISIONS.md W2).
      */
     @Test
     void onlyADeliveryThatMustBeRejectedWouldChangeTheExpectedState() {

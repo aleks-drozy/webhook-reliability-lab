@@ -52,9 +52,10 @@ class SeededInvariantsTest {
 
     /**
      * Receivers broken on purpose, written here for this test only. Each FAIL message starts with the seed. The
-     * last two came from the review of 2026-11-22 (DECISIONS.md W): one answers a seen event id before it checks
-     * anything, which only a stale replay of an accepted delivery shows, and one rejects a delivery but queues it
-     * all the same, which I3 sees only because it drains before and after each delivery that must be rejected.
+     * last two came from the review of 2026-11-22 (DECISIONS.md W2 and W3): one answers a seen event id before
+     * it checks anything, which only a stale replay of an accepted delivery shows, and one rejects a delivery but
+     * queues it all the same, which I3 sees only because it drains before and after each delivery that must be
+     * rejected.
      */
     @Test
     void brokenReceiversFailTheInvariantsTheirFaultBreaks() {

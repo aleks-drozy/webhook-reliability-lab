@@ -17,7 +17,7 @@ import lab.planted.Scoreboard;
  * The traceability table: for every rule, its doc page, the checks whose rule field names it, the planted items
  * that the rule's own check failed (the check with the rule's id), and the planted items that only the other
  * checks in the list failed. Those others are shared: an invariant or a vector check fails a receiver for any
- * fault it sees, not only one of this rule's, so they are kept apart (review of 2026-11-22, DECISIONS.md W). A
+ * fault it sees, not only one of this rule's, so they are kept apart (review of 2026-11-22, DECISIONS.md W5). A
  * rule whose own check failed no planted item says "teeth not measured".
  */
 public final class Traceability {
