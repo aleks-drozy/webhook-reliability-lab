@@ -81,3 +81,63 @@ Sections are added as the build goes on. Every figure here comes from a command 
   list. Other teams do them. Module 7 builds the scoreboard engine with an empty planted catalogue.
 - The size ceilings in the plan are a budget, not measurements. The only measured figure there is the
   skeleton's line count from B4.
+
+## Module 1: flat JSON reader, synthetic events and repo guards
+
+### J1. No JSON library (2026-11-22)
+
+- The lab reads and writes only its own synthetic events, and each one is a flat JSON object. So
+  `lab.json.FlatJson` is a strict reader and writer for that one shape, and it is named for what it is. It is
+  not a general JSON parser: a nested object or array is an error.
+- Reason: with no runtime dependency the demo runs from source with nothing to download.
+- In production code this would be Jackson or Gson, not a hand-written reader.
+
+### J2. Choices inside the reader and the writer (2026-11-22)
+
+- The position in a `FlatJsonException` is an index into the decoded text, counted from 0. For ASCII input that
+  is the byte offset. It is where the reader was when it gave up: the start of a number, the backslash of a bad
+  escape, and the character after the closing quote for a duplicate key or an unpaired surrogate. For invalid
+  UTF-8 it is the number of characters decoded before the bad byte.
+- A number is checked against one pattern, `-?(0|[1-9][0-9]*)`, so a fraction, an exponent, a leading zero and
+  a lone minus sign all get the same message. `-0` is accepted and reads as 0. A value outside the long range
+  has its own message.
+- Invalid UTF-8 is found by the JDK decoder in its reporting mode, and half a surrogate pair by asking the
+  JDK's UTF-8 encoder. No UTF-8 rules are hand-written here.
+- White space (space, tab, line feed, carriage return) is accepted between tokens, because the re-spaced fault
+  needs it. A byte order mark is rejected.
+- The writer has one rule for strings: a character that is not plain printable ASCII, and also the quote and
+  the backslash, is written as a unicode escape. The output is compact and ASCII only. A value that is not a
+  String, a Long, a Boolean or null is refused.
+- `FlatJsonException` extends `IllegalArgumentException`, so a receiver can catch one type for "not JSON" and
+  for "JSON, but not a valid event".
+
+### J3. Events and the timeline (2026-11-22)
+
+- `EventCodec.decode` needs all five keys. `note_id` may be null, the other four may not. Other keys are
+  ignored. Any `type` string is accepted (plan point P6).
+- The `Event` record refuses an `order.note_added` event with no note id. It does not refuse a note id on
+  another type, because an event of a type the lab does not know may carry one.
+- `Timeline` builds ids from the order id (`evt_<order>_<step>`, `note_<order>_a`), so two calls give equal
+  lists. The `created` values start at a made-up constant and go up by 60. They carry no meaning.
+
+### J4. The two repo guards (2026-11-22)
+
+- `StructureTest` takes the three limits from `LineCounter`. For the naming rule it searches the text of each
+  Java file under `src/test` for a test annotation, because the repo uses no reflection. A helper class that
+  only mentions the annotation would be flagged too, which errs on the safe side.
+- `AsciiSourceTest` checks the file types the plan lists and leaves out the top-level folders `.git` and
+  `target`.
+- Both were tried once by hand: a scratch `.md` file with one byte above 127 and a scratch test class with a
+  wrong name and a 137 character line gave 3 failures, one per rule. The scratch files were then deleted.
+
+### J5. This module is over the plan's size ceiling (2026-11-22)
+
+- `java src\main\java\lab\Main.java counts` after this module prints 807 Java lines in 15 files, longest line
+  119 characters, largest class 164 lines (`FlatJson.java`). The skeleton was 291 (B4), so this module added
+  516. The plan's ceiling for it was 350 and its running ceiling was 641.
+- A first draft of these files measured 895 in total. It was cut to 807 by giving the reader one number
+  pattern and the writer one string rule, by merging tests, and by dropping self-tests of test helpers. No
+  required case was dropped: the reader table has 55 rows against a minimum of 25.
+- The rest of the gap was left, because closing it would mean thinning the tests the spec lists. The plan's
+  ceiling was a budget, not a measurement. The manager should take the 166 lines into account at the size
+  checkpoint after module 6.
