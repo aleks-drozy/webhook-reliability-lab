@@ -66,3 +66,18 @@ Sections are added as the build goes on. Every figure here comes from a command 
 - `java tools\JavaCheck.java` exits 0 on this machine (JDK 26.0.1). `.\demo.cmd` and `./demo.sh` print one line
   and exit 0.
 - These figures go out of date with the next commit. Run the command for current ones.
+
+## Build plan
+
+### M1. The spec is split into eight build modules (2026-11-22)
+
+- The module list, the size budget and the handoffs to the other teams are in `docs/BUILD_PLAN.md`.
+- That file also fixes nineteen points the spec leaves open (its table P1 to P19), so that two modules cannot
+  build one thing two ways. Examples: the signature header name is a generic lab name and the names the
+  providers use stay in `SCHEMES.md`; a timestamp exactly at the tolerance edge is accepted; an unpaid order
+  has no shipped or delivered event; the catalogue's ID5 check uses a nested call and needs no thread.
+  Each point is the manager agent's call for tonight. None is a statement from a provider's docs.
+- The planted receivers and stores, the reviews, the CI rehearsal and the cheat sheet are not in the module
+  list. Other teams do them. Module 7 builds the scoreboard engine with an empty planted catalogue.
+- The size ceilings in the plan are a budget, not measurements. The only measured figure there is the
+  skeleton's line count from B4.
