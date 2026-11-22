@@ -256,3 +256,75 @@ Sections are added as the build goes on. Every figure here comes from a command 
   run against both schemes, and 37 header cases, against a minimum of 15 between them.
 - Nothing required was dropped to save lines. The manager should take the 162 lines over this module's
   ceiling into account at the size checkpoint after module 6, together with the 166 from module 1 (J5).
+
+## Module 3: order state and the two correct receivers
+
+### C1. Status codes (2026-11-22)
+
+- `ReferenceReceiver` answers 200 for every delivery it acknowledges and 400 for every delivery it rejects.
+- `AlternateReceiver` answers 204 for every delivery it acknowledges. It answers 401 when no signature
+  matches (NO_MATCHING_SIGNATURE) or the timestamp is outside the tolerance (TIMESTAMP_TOO_OLD or
+  TIMESTAMP_IN_FUTURE), and 400 for a missing or malformed header or a body that is not a valid event.
+- The lab judges by status class only (plan point P10), so the two may differ. `ReceiversTest` pins the exact
+  codes in one test so that the two receivers stay visibly different. No check is to read them.
+
+### C2. Duplicates and unknown types in the reference receiver (2026-11-22)
+
+- The set of event ids is filled in `accept`, not in `drain`. So a second delivery of an event that is still in
+  the inbox is already a duplicate: it gets 200 and changes nothing, before or after the drain.
+- A validly signed event of an unknown type is acknowledged (2xx) and changes nothing (rule R11). The
+  reference receiver records its id and queues it like any other event, and `OrderBook.apply` ignores it. The
+  alternate receiver does not queue it at all. Both end with the same state.
+
+### C3. The alternate receiver keeps effects, not event ids (2026-11-22)
+
+- It keeps no set of event ids. In `drain` it stores each event under an `Effect` key of (type, object id,
+  note id) and keeps the first event for each key. The event id and `created` are not part of the key.
+  `state()` builds a new `OrderBook` from the stored events each time it is called.
+- For the four one-off types the note id is null, so the key is (type, object id). For `order.note_added` the
+  note id is part of the key, so two real notes for one order are two effects and both are applied (rule R6),
+  while a twin of either note lands on the effect that is already there (rule R5).
+- This is the relevant receiver for a provider whose deliveries carry no stable event id: it never needs one.
+- It calls the scheme's `verify` and `EventCodec.decode` itself and shares no step code with the reference
+  receiver.
+
+### C4. Ids in the order book lines, and one extra method (2026-11-22)
+
+- Ids come from signed events, so they may hold any character. `lines()` writes each order id and note id so
+  that a line is always ASCII and two different states never give the same line. ASCII letters, digits, `_`,
+  `-` and `.` stay as they are. Any other character becomes a percent sign and 4 hex digits of its UTF-16 code
+  unit (a space is `%0020`, a comma `%002c`, a percent sign `%0025`). An empty id becomes a lone percent sign,
+  which no other id can give. Without this, one note `a,b` and two notes `a` and `b` would print the same line.
+- `OrderBook` has one public method more than spec section 6 lists: the static `OrderBook.knows(String type)`.
+  It is true for the five event types that change an order. Both receivers use it at `accept` time to tell an
+  unknown type, so the list of known types is written once. It adds to the interface and changes no signature.
+
+### C5. The reference receiver's state is the live book (2026-11-22)
+
+- `ReferenceReceiver.state()` returns its own `OrderBook`, not a copy. The book changes only in `drain`, so a
+  caller that keeps the object sees later drains too. The alternate receiver returns a new book on each call.
+- So a check that wants to compare a state before and after must keep `digest()` or `lines()`, not the
+  `OrderBook` object. `ReceiversTest` does this.
+
+### C6. Two test files fixed when the build was resumed (2026-11-22)
+
+- An earlier run wrote all ten files of this module and stopped before committing them. Their tests passed,
+  but the full `verify` failed in `AsciiSourceTest` and `StructureTest`.
+- `OrderBookTest` held a literal e-acute in the id of the non-ASCII case. It is now written as the Java escape
+  `\u00e9`, so the source file is ASCII and the case still runs on the same id. The line was wrapped, because
+  the escape took it past 120 characters.
+- Two lines of `ReceiversTest` were 122 characters long: the `Case` record declaration and the R3 case with
+  two `v1` entries. Both were wrapped. No test case was removed or changed.
+
+### C7. This module is over the plan's size ceiling (2026-11-22)
+
+- `java src\main\java\lab\Main.java counts` after this module prints 1941 Java lines in 37 files, longest line
+  120 characters (`ReceiversTest.java` line 37), largest class 172 lines (`ReceiversTest.java`). Module 2
+  ended at 1439 (S6), so this module added 502. The plan's ceiling for it was 340 and its running ceiling was
+  1,451.
+- Where the lines went, counted the same way: 247 in the eight classes under `src/main/java/lab/receiver` and
+  255 in the two test classes.
+- The three modules so far are 490 lines over the running ceiling (166 from J5, 162 from S6, 162 here). If
+  modules 4 to 6 each land on their ceiling, the total after module 6 would be about 3,031, which is above the
+  2,600 checkpoint. That is a projection from the budget, not a measurement. The manager should expect the cut
+  order of spec section 16 to apply at the size checkpoint after module 6.
