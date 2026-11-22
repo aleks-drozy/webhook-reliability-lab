@@ -1,1 +1,14 @@
 id,predicted,predicted_checks
+P01-no-signature-check,CAUGHT,R1 R2 R3 R9 R12 I1 I2 I4 VEC-HEX VEC-B64
+P02-reserialised-body,CAUGHT,R1 I1 I2 I4 I6 VEC-HEX VEC-B64
+P03-no-timestamp-check,CAUGHT,R2 I1 I2 I4 VEC-HEX VEC-B64
+P04-first-v1-only,CAUGHT,R3 I1 I4 I6 VEC-HEX VEC-B64
+P05-trusts-v0,CAUGHT,R3 I1 I2 I4 VEC-HEX VEC-B64
+P06-missing-header-passes,CAUGHT,R12 I1 I2 I4 VEC-HEX VEC-B64
+P07-state-before-verify,CAUGHT,R1 R2 R3 R9 R10 R12 I1 I2 I3 VEC-HEX VEC-B64
+P08-twin-fulfils-twice,CAUGHT,R5 R8 I1 I2
+P09-blanket-type-object-key,CAUGHT,R6 R7 R10 R13 I1 I6
+P10-last-write-wins,CAUGHT,R7 I1 I2
+P11-duplicate-gets-4xx,CAUGHT,R4 R8 I4 VEC-HEX VEC-B64
+P12-unknown-type-gets-4xx,CAUGHT,R11
+P13-created-as-order-key,CAUGHT,R7 R13 I1 I2 I6

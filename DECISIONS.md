@@ -1144,3 +1144,21 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   `planted/PREDICTIONS.csv` should write it before opening that file, because the next run of the failing tests
   will print the same rows. If round 1b is needed (spec section 8 step 5), its receivers should come from an
   agent that has not seen this output, or be registered as `same-folder`.
+
+## Predictions, round 1 and round 2 (testing team lead)
+
+### V1. The predictions were written before any run (2026-11-22)
+
+- `planted/PREDICTIONS.csv` was written by the checks owner from reading the code only: the 13 planted receivers
+  (`SignatureFaults`, `HandlingFaults`), the reference receiver, `OrderBook`, every class under
+  `src/main/java/lab/check`, `FaultSchedule` and the case column of the vector file. No command that runs a check
+  was started before the file was committed, and `C:\scratch\webhook-planted-author-verify.log` (T6) was not
+  opened. No check was changed.
+- Every item is predicted CAUGHT, with the checks expected to fail it. Where a seeded invariant needs a random
+  event to be of one type in one of the ten catalogue seeds, the prediction is a reading of the odds, not a
+  measurement. Two were left out on purpose for that reason: I2 for P04 (a rolled payment with the old secret
+  first must occur) and I3 for any item but P07 (`LabRun` compares the digest across `accept` only, and the
+  reference steps change the book in `drain`).
+- This commit is on the branch `planted-receivers`, which is red for the four tests named in T6. It is committed
+  before those tests are fixed, because running them prints the scoreboard rows. The tag `planted-registered` is
+  put on it. Tags are local and can be moved, so they show order only.
