@@ -2,9 +2,12 @@ package lab;
 
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lab.check.IdemChecks;
 import lab.check.VectorChecks;
+import lab.planted.Scoreboard;
 import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
 import lab.report.Counts;
@@ -13,7 +16,7 @@ import lab.report.Counts;
 public final class Main {
 
     static final String DEMO_LINE = "Webhook Reliability Lab skeleton: build and demo wiring only, no checks yet.";
-    static final String USAGE = "usage: demo | counts | idempotency | vectors";
+    static final String USAGE = "usage: demo | counts | idempotency | vectors | scoreboard";
 
     private Main() {
     }
@@ -45,8 +48,36 @@ public final class Main {
         if (args[0].equals("vectors")) {
             return VectorChecks.print(out, List.of(ReferenceReceiver::new, AlternateReceiver::new));
         }
+        if (args[0].equals("scoreboard")) {
+            return withOptions(args, out);
+        }
         out.println(USAGE);
         return 2;
+    }
+
+    /** The commands that take options. They throw IllegalArgumentException for bad usage, which is exit 2. */
+    private static int withOptions(String[] args, PrintStream out) {
+        try {
+            return Scoreboard.command(options(args, "--round", "--frozen-at", "--write"), out);
+        } catch (IllegalArgumentException e) {
+            out.println(e.getMessage());
+            return 2;
+        }
+    }
+
+    /** Reads the "--name value" pairs after the command word. Only the names given are allowed. */
+    static Map<String, String> options(String[] args, String... known) {
+        Map<String, String> options = new HashMap<>();
+        for (int i = 1; i < args.length; i += 2) {
+            if (!List.of(known).contains(args[i])) {
+                throw new IllegalArgumentException("unknown option: " + args[i]);
+            }
+            if (i + 1 == args.length) {
+                throw new IllegalArgumentException("no value after " + args[i]);
+            }
+            options.put(args[i], args[i + 1]);
+        }
+        return options;
     }
 
     private static int counts(PrintStream out) {

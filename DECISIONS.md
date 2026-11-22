@@ -678,3 +678,50 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - The copy that procedure makes still holds `DECISIONS.md`, `docs/BUILD_PLAN.md` and `RULES.md`, which
   describe the checks in prose. The procedure in the spec does not remove them. Q4 leaves out which fault each
   check caught for that reason.
+
+## Module 7: scoreboard engine and the loopback HTTP adapter
+
+### H1. How the scoreboard scores (2026-11-22)
+
+- `Scoreboard.run` runs every check through `Checks.run`, so a check that throws is ERROR. A receiver is CAUGHT
+  when at least one check is FAIL, DID_NOT_RUN when none is FAIL and at least one is ERROR, and SURVIVED
+  otherwise. The killing checks are the ids of the FAIL checks, in catalogue order.
+- A reason in `planted/REGISTER.csv` turns a survivor into EQUIVALENT and nothing else. A FAIL shows that the
+  item behaves differently from a correct receiver, and an ERROR means the checks did not finish, so a
+  hand-written reason does not override either. The spec does not say this; it is the build's call.
+- The two correct receivers are scored by the same call. `PlantedCatalogue.correctReceivers()` returns them as
+  `Planted` rows with authoring `control`, and their killing checks are their false alarms.
+  `PlantedCatalogue.receivers()` and `stores()` return empty lists and `careless()` is empty (P16). No planted
+  receiver, register row, prediction or evidence file is written by this module.
+- `Register` reads both files as UTF-8. The first line must be the P17 header and every row must have as many
+  cells as the header, or it throws IllegalStateException. A broken data file is not bad usage, so it does not
+  give exit code 2. A prediction is shown as the `predicted` and `predicted_checks` cells joined by a space, or
+  `none` when the id has no row.
+
+### H2. The scoreboard command and the option reader (2026-11-22)
+
+- `Main.options` reads the `--name value` pairs after the command word. An option that is not in the command's
+  list, or one with no value after it, is an IllegalArgumentException. Only the commands that take options run
+  inside `withOptions`, which prints the message and returns 2. The older commands are not wrapped, so a broken
+  vector file is still not reported as bad usage.
+- `scoreboard [--round N --frozen-at <hash> --write <file>]` prints a header line (round, frozen commit and the
+  number of checks, with `not given` for an option left out), then `<n> planted items are registered`, one line
+  per planted receiver, and one line per correct receiver with its false alarm count and status. It exits 1
+  when a correct receiver is not SURVIVED (a false alarm or an ERROR) and 0 otherwise. Surviving planted
+  receivers do not change the exit code: they are a result, not a failure of the command.
+- `--write` creates the parent folders and writes exactly the printed text through Java, as UTF-8.
+- Run here after this step, `java src\main\java\lab\Main.java scoreboard` printed:
+
+  ```
+  scoreboard round not given, checks frozen at not given, 21 checks
+  0 planted items are registered
+  correct receiver reference: 0 false alarms (status SURVIVED)
+  correct receiver alternate: 0 false alarms (status SURVIVED)
+  ```
+
+  and exited 0. `scoreboard --bogus 1` printed `unknown option: --bogus` and `scoreboard --round` printed
+  `no value after --round`, each with exit code 2.
+- `verify` after this step: 77 tests, 0 failures, 0 errors, in 13.5 seconds by `Measure-Command`.
+- `counts` after this step prints 3923 Java lines in 78 files. The engine added 220: 193 in `lab.planted` and
+  its test (65 `Scoreboard`, 56 `ScoreboardTest`, 37 `Register`, 22 `PlantedCatalogue`, 5 `PlantedStore`, 4
+  `Planted`, 4 `ScoreRow`) and 27 in `Main`.
