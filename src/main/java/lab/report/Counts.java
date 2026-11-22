@@ -2,8 +2,14 @@ package lab.report;
 
 import java.nio.file.Path;
 import java.util.Locale;
+import lab.check.CheckCatalogue;
+import lab.planted.Register;
+import lab.sig.VectorFile;
 
-/** The numbers block printed by the counts command. Every figure is computed when it is called. */
+/**
+ * The numbers block printed by the counts command: the three size figures, then the checks in the catalogue, the
+ * vector rows and the planted items registered. Every figure is computed when it is called.
+ */
 public final class Counts {
 
     private Counts() {
@@ -27,6 +33,13 @@ public final class Counts {
         sb.append('\n');
         sb.append(String.format(Locale.ROOT, "Largest class: %d lines in %s (limit %d)",
                 t.largestClass(), t.largestClassFile(), LineCounter.MAX_CLASS_LINES));
+        sb.append('\n');
+        Register register = Register.load(repoRoot.resolve(Register.REGISTER_FILE),
+                repoRoot.resolve(Register.PREDICTIONS_FILE));
+        sb.append(String.format(Locale.ROOT, "Checks in the catalogue: %d receiver checks and %d idempotency checks; "
+                + "vector rows: %d; planted items registered: %d", CheckCatalogue.receiverChecks().size(),
+                CheckCatalogue.idempotencyChecks().size(), VectorFile.read(repoRoot.resolve(VectorFile.PATH)).size(),
+                register.ids().size()));
         sb.append('\n');
         return sb.toString();
     }

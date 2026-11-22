@@ -773,3 +773,147 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - `Main.run(String[], PrintStream)` calls `Main.run(args, out, System::getenv)`. `ProbeCommandTest` passes a
   map's `get` as the lookup, so no real variable is set and no reflection is used.
 - `serve` is not written (F2, cut 3). There is no `serve` branch in `Main`.
+
+## Module 8: reports, the demo, the README and the output guards
+
+### G1. Built on branch `m8-reports-over-cap`, because the repo is over the line cap (2026-11-22)
+
+- The branch was made from `m7-http-over-cap` (H3, H4), because part 6 of the demo, the loopback HTTP run, needs
+  `ReceiverHttpServer` and `Probe`, which exist only there. `main` is unchanged and still green at the module 7
+  engine (H2). Nothing was pushed.
+- `java src\main\java\lab\Main.java counts` on this branch prints 4714 Java lines in 93 files. The HTTP branch was
+  at 4174 (H3), so this module added 540: 299 in main code (153 `ConsoleReport`, 44 `SampleOutput`, 37
+  `Traceability`, 33 `HtmlReport`, 20 in `Main`, 10 in `Counts`, 2 in `Register`) and 241 in tests (64 in
+  `MainTest`, 51 `ReportFilesTest`, 31 `AsciiOutputTest`, 30 `ReadmeFirstScreenTest`, 28 `ReadmeBlocksTest`, 21
+  `FixturePathCaseTest`, 9 `BodyHmacSchemeStubTest`, 7 in `CountsTest`). The module brief set a ceiling of 450,
+  and F2 left modules 7 and 8 together 197.
+- `verify` on this branch: 93 tests, 1 failure, 0 errors, 1 skipped. The failure is `StructureTest` with
+  `4714 Java lines, the cap is 4000`. Every other test passes, and the skipped one is the stub (G5). So the
+  module's "done when" line, a green `verify`, is not met. No test was deleted or weakened and the cap was not
+  changed.
+- Why no cut closes the gap. The repo is 714 lines over the cap, and F2 keeps 100 more for the planted receivers.
+  The levers named so far are cut 5, the alternate receiver (about 69 lines, a count from H3, not a measured
+  build), the repeated cases in `ReceiversTest` (76, measured on a scratch copy in F2), and traceability, the one
+  item spec section 9 puts outside the stop line (37 in `Traceability`, about 27 in the two trace tests of
+  `ReportFilesTest` and 5 in `Main`, counted from the files). Together that is about 214, which leaves the repo
+  about 600 lines over before any planted receiver is written. So criterion 23 and the stop line of spec
+  section 16 cannot both hold with the code as it is. Raising the cap (criterion 23 and
+  `LineCounter.MAX_TOTAL_LINES` together) or shrinking code that is already committed is a decision for the
+  manager or for Alex, not for this build.
+- Cut 5 was not applied, for the reason in H3: on its own it does not make the module fit.
+
+### G2. The demo (2026-11-22)
+
+- `demo [--seeds N] [--scheme name] [--open]` prints the parts of spec section 10 in order: the header with the
+  seeds and the scheme; the fault matrix; the invariants and false alarms; the receivers broken on purpose; the
+  idempotency rules; the loopback HTTP run; and last the path `report/index.html`. Every figure is computed in
+  the run. `--open` is the one option with no value, so `Main` takes it out before reading the pairs.
+- Fault matrix: one row per `FaultKind`, with the deliveries sent and the deliveries that got the expected class,
+  summed over the seeded runs of the reference receiver under the chosen scheme. The careless column says
+  `not registered yet` while `PlantedCatalogue.careless()` is empty (P16).
+- Invariants: each correct receiver is run over the same seeds and scheme with `LabRun`, and the line says
+  "no violation found in N seeded runs" only when all six invariants pass in every run. The false alarms come
+  from `Scoreboard.run` over `CheckCatalogue.receiverChecks()`, the same 21 checks that `scoreboard` runs, so the
+  two commands give the same count. Those checks run under the config's scheme whatever `--scheme` says (Q1).
+- Receivers broken on purpose: round 1 is the frozen checks scored now. The checks do not change until round 1 is
+  recorded and round 2 is cut, so once items are registered this is the round 1 result. Survivors come first.
+  A caught item shows its first killing check and that check's message, which starts with the seed when the
+  check is seeded. The round 2 line says it was not run (F2, cut 4).
+- Loopback HTTP run: the reference receiver and the first two planted receivers, each behind its own
+  `ReceiverHttpServer` on loopback port 0, probed with the config's current secret on the system clock in epoch
+  seconds, as the `probe` command does. While nothing is registered it says `planted receivers: not registered
+  yet`.
+- Exit code 1 when a correct receiver has a violation, a false alarm or a check that did not run, when an
+  idempotency rule fails, or when the reference receiver fails a probe case. A run with planted receivers that
+  survive still exits 0: a survivor is a result. Bad options are exit code 2.
+- `--open` asks `java.awt.Desktop` to open the written page. If that fails, one line says so before the path, so
+  the path stays the last line. It was not tried here, because it would open a browser on this machine.
+- Default seeds: 1000, from timed runs on this machine. `java src\main\java\lab\Main.java demo --seeds N` took
+  9.0 s at 1 seed, 10.0 s at 200 and 10.5 s at 500 (most of it is the source launcher compiling and the catalogue
+  checks). `.\demo.cmd --seeds 1000` took 12.7 s and `--seeds 2000` 15.1 s. With the default,
+  `Measure-Command { .\demo.cmd }` gave 12.8 s, exit code 0, no Maven call, last line `report/index.html`. A
+  thousand leaves more than half of the 30 seconds for a slower machine.
+- `ConsoleReport.run` takes the correct receivers, the planted receivers and the careless one as parameters, so a
+  test can pass receivers broken on purpose. The command passes the lists from `PlantedCatalogue`.
+
+### G3. The report page and the traceability table (2026-11-22)
+
+- `HtmlReport.write(Path)` keeps the signature of spec section 6 and runs the report with the default seeds and
+  the config's scheme (the `report` command). `write(Path, String)` was added so the demo writes the text it has
+  just printed instead of running everything twice. The page has a doctype, `<meta charset="utf-8">`, a title
+  and the report in one `pre` block with `&`, `<` and `>` escaped (F2, cut 2). It is written by Java as UTF-8.
+  `/report/` is in `.gitignore` (B1), so the page is not committed.
+- `trace` writes `evidence/traceability.csv` with the header `rule,doc_url,checks,planted_caught`. The checks of
+  a rule are the receiver checks whose `rule` field names it (Q2), then the idempotency checks whose `rule` field
+  names it. The planted items are the planted receivers with a killing check in that list, or
+  `teeth not measured`. Planted stores were cut, so the ID rows always say `teeth not measured`.
+- `trace` was run once here: 21 lines, the header and one per rule, each ending with `teeth not measured`. The
+  file was then deleted. No evidence file is committed by this module. `ReportFilesTest` writes into a temporary
+  folder, and also checks that a receiver broken in the test is named on the R7 line.
+
+### G4. counts, sample and the README (2026-11-22)
+
+- `counts` prints a fourth line: the receiver and idempotency checks in the catalogue, the vector rows and the
+  planted items registered. `Register` got two path constants for this and for `FixturePathCaseTest`.
+- `sample` prints the demo's fault matrix with the default seeds and the config's scheme, so the README sample is
+  what `.\demo.cmd` prints.
+- The README follows spec section 12. The blocks sit between `<!-- sample:start -->` and `<!-- sample:end -->`
+  and between `<!-- numbers:start -->` and `<!-- numbers:end -->`, each around a fenced `text` block, and were
+  pasted from the command output by a scratch script outside the repo. `ReadmeBlocksTest` turns CRLF into LF and
+  strips both sides before comparing. The numbers block holds the Java line count, so every change to a Java
+  file means pasting it again.
+- Times in the README come from `Measure-Command` here: the demo 12.8 s and the Python cross-check 0.15 s. The
+  full test time is left to the clean-clone run, because `verify` is red on this branch (G1).
+- The part on how the lab was tested says what is true at this commit: the engine exists, no planted item is
+  registered, round 2 was cut. The testing team rewrites it after round 1. The spec's line "The planted fault is
+  using that key for every type" is kept as written, about the planned planted receiver.
+- The role line is the spec's draft, with an HTML comment above it saying it is a draft for Alex to confirm.
+  Provider names are only in the Sources list, and the idempotency table points to it by number. CI is a
+  workflow file that has not been run. The README says the Java line count is over the cap and points here.
+- The README guards were tried once by hand: with a changed figure in the numbers block, a 32-word sentence on
+  the first screen and a line "We ran 93 tests", `ReadmeBlocksTest` failed once and `ReadmeFirstScreenTest`
+  failed twice. The README was then restored from a copy and its hash compared.
+
+### G5. The output guards and the stub (2026-11-22)
+
+- `AsciiOutputTest` checks the output of the demo (2 seeds), `scoreboard`, `sample` and `counts`. It sits in
+  `lab.report`, as the plan names it, and calls the classes behind the commands, because `Main.run` is
+  package-private in `lab`.
+- `ReadmeFirstScreenTest` takes the text above the first `## ` line, leaves out fenced blocks, HTML comments and
+  heading lines, and splits it into sentences at `.`, `!` or `?` before a space or the end, and at blank lines.
+  The test count rule covers the whole README: a number followed by "test", "tests", "JUnit test" or
+  "JUnit tests", or the words "tests run:".
+- `FixturePathCaseTest` checks the four data paths the code names by constants, and `README.md` and `RULES.md`,
+  which the doc tests open. On Windows `Path.toRealPath()` returns the case on disk: tried by hand, `readme.md`
+  gave `README.md`, `Vectors/vectors.TSV` gave `vectors/vectors.tsv` and `planted/register.csv` gave
+  `planted/REGISTER.csv`.
+- `BodyHmacSchemeStubTest` holds one empty test, disabled with the exact text of spec section 11, and three
+  vectors in comments: a valid body, a tampered body and a wrong secret. The signatures were computed with the
+  `hmac` module of Python from the made-up secrets in `config.example.properties` and a synthetic body.
+  `verify` reports exactly 1 skipped.
+
+### G6. MainTest: the skeleton demo test is replaced (2026-11-22)
+
+- The skeleton's `demoPrintsOneLineAndExitsZero` asserted that `demo` printed the one line `DEMO_LINE`. The demo
+  now prints the full report, so that line and its test are gone. The new test asks more, not less: exit code 0,
+  the seven parts in order, the last line, one matrix row per fault kind, the duplicate row at 2xx and the stale
+  row at 4xx, both correct receivers with no violation and 0 false alarms, the probe line, and
+  `not registered yet` in parts 2, 4 and 6.
+- `anUnknownCommandOrNoCommandIsBadUsage` became `badUsageIsExitTwoWithTheUsageLineOrTheReason`, which also checks
+  the printed text, the demo's bad options and that the usage line names every command.
+- Exit code 1: a receiver that never drains is passed to `ConsoleReport` as the correct receiver and as a planted
+  one, and `print` returns 1. The same test checks parts 3, 4 and 6 with a planted item present. The exit code 1
+  of `vectors`, `idempotency` and `scoreboard` cannot be reached through `Main.run` from a test, because they
+  read their files from the working folder. Their failing paths are covered by their class tests or were tried
+  by hand (Q3).
+- Exit code 0 through `Main` for `counts`, `idempotency`, `vectors`, `scoreboard` and `sample`. `trace` and
+  `report` are not run through `Main` in a test, because they write into the repo. Their writers are tested into
+  temporary folders.
+
+### G7. Checks run for this module (2026-11-22)
+
+- `MVN "-Dtest=Ascii*Test" test`: 2 tests, 0 failures.
+  `MVN "-Dtest=ReadmeBlocksTest,ReadmeFirstScreenTest,FixturePathCaseTest" test`: 4 tests, 0 failures.
+- The three greps of criterion 21 in Git Bash matched nothing. The third one also printed "No such file" for
+  `CHEAT_SHEET.md` and `evidence`, which do not exist yet. The reflection grep and the `Thread.sleep` grep of
+  criteria 24 and 10 matched nothing.

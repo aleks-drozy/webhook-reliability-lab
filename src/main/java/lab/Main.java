@@ -2,6 +2,8 @@ package lab;
 
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,13 +14,17 @@ import lab.http.Probe;
 import lab.planted.Scoreboard;
 import lab.receiver.AlternateReceiver;
 import lab.receiver.ReferenceReceiver;
+import lab.report.ConsoleReport;
 import lab.report.Counts;
+import lab.report.HtmlReport;
+import lab.report.SampleOutput;
+import lab.report.Traceability;
 
 /** Command line entry point. The demo scripts start this file with the JDK source launcher. */
 public final class Main {
 
-    static final String DEMO_LINE = "Webhook Reliability Lab skeleton: build and demo wiring only, no checks yet.";
-    static final String USAGE = "usage: demo | counts | idempotency | vectors | scoreboard | probe";
+    static final String USAGE = "usage: demo [--seeds N] [--scheme name] [--open] | sample | counts | trace | report"
+            + " | idempotency | vectors | scoreboard | probe";
 
     private Main() {
     }
@@ -44,12 +50,22 @@ public final class Main {
             out.println(USAGE);
             return 2;
         }
-        if (args[0].equals("demo")) {
-            out.println(DEMO_LINE);
-            return 0;
-        }
         if (args[0].equals("counts")) {
             return counts(out);
+        }
+        if (args[0].equals("sample")) {
+            out.print(SampleOutput.block());
+            return 0;
+        }
+        if (args[0].equals("trace")) {
+            Traceability.write(Path.of(Traceability.PATH));
+            out.println(Traceability.PATH);
+            return 0;
+        }
+        if (args[0].equals("report")) {
+            HtmlReport.write(Path.of(HtmlReport.PATH));
+            out.println(HtmlReport.PATH);
+            return 0;
         }
         if (args[0].equals("idempotency")) {
             return IdemChecks.print(out);
@@ -57,7 +73,7 @@ public final class Main {
         if (args[0].equals("vectors")) {
             return VectorChecks.print(out, List.of(ReferenceReceiver::new, AlternateReceiver::new));
         }
-        if (args[0].equals("scoreboard") || args[0].equals("probe")) {
+        if (List.of("demo", "scoreboard", "probe").contains(args[0])) {
             return withOptions(args, out, env);
         }
         out.println(USAGE);
@@ -67,6 +83,11 @@ public final class Main {
     /** The commands that take options. They throw IllegalArgumentException for bad usage, which is exit 2. */
     private static int withOptions(String[] args, PrintStream out, Function<String, String> env) {
         try {
+            if (args[0].equals("demo")) {
+                // --open is the one option with no value, so it is taken out before the pairs are read.
+                String[] rest = Arrays.stream(args).filter(arg -> !arg.equals("--open")).toArray(String[]::new);
+                return ConsoleReport.command(options(rest, "--seeds", "--scheme"), rest.length < args.length, out);
+            }
             if (args[0].equals("probe")) {
                 return Probe.command(options(args, "--url", "--scheme", "--secret-env"), out, env);
             }

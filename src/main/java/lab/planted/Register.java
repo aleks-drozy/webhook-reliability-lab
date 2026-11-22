@@ -15,8 +15,11 @@ import java.util.stream.Collectors;
  */
 public record Register(List<String> ids, Map<String, String> equivalentReasons, Map<String, String> predictions) {
 
+    public static final String REGISTER_FILE = "planted/REGISTER.csv";
+    public static final String PREDICTIONS_FILE = "planted/PREDICTIONS.csv";
+
     public static Register load() {
-        return load(Path.of("planted/REGISTER.csv"), Path.of("planted/PREDICTIONS.csv"));
+        return load(Path.of(REGISTER_FILE), Path.of(PREDICTIONS_FILE));
     }
 
     public static Register load(Path registerFile, Path predictionsFile) {
