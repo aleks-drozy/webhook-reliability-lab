@@ -1,0 +1,55 @@
+Timings: webhook-reliability-lab, clean-clone rehearsal of 2026-11-22
+
+Written in an editor from the output of the commands below, not by shell redirection. Every figure was measured
+on the build machine on 2026-11-22. They depend on machine load and network speed.
+
+Machine: Windows 11 Home 10.0.26200, JDK 26.0.1 (Oracle), Python 3.12.10, Git for Windows.
+What was measured: a fresh `git clone` of the local repo at commit 4bbc94e into C:\scratch\webhook-devops-clone.
+The clone used the machine's default core.autocrlf=true, so text files such as the Java sources and README.md were
+checked out with CRLF endings. MAVEN_USER_HOME was not set, so the wrapper used the Maven home under the user's
+home folder.
+Times are wall-clock seconds from PowerShell `Measure-Command`, rounded, unless a line says otherwise. Maven's own
+"Total time" line is given beside each build.
+
+1. Git Bash, first build in the fresh clone
+   Command: bash ./mvnw -B verify
+   Result:  exit 0, BUILD SUCCESS, Surefire summary 0 failures, 0 errors, 1 skipped (the stub)
+   Time:    41.2 s, taken with `date` before and after in Git Bash, not with Measure-Command
+            (Maven Total time 35.490 s)
+
+2. Cold cache, Windows PowerShell
+   Command: Measure-Command { .\mvnw.cmd -B "-Dmaven.repo.local=C:\scratch\webhook-cold-repo" verify }
+   Before:  C:\scratch\webhook-cold-repo was a new, empty folder (0 items). target/ was deleted first.
+            The Maven 3.9.16 distribution was already in the wrapper cache, so it was not downloaded.
+            Everything else (plugins, JUnit) came from Maven Central: 193 "Downloaded from" lines,
+            523 files in the local repository afterwards.
+   Result:  exit 0, BUILD SUCCESS, 0 failures, 0 errors, 1 skipped
+   Time:    57.3 s (Maven Total time 53.279 s)
+
+3. Five runs in a row, Windows PowerShell, warm cache
+   Command: Measure-Command { .\mvnw.cmd -B verify }
+   Before:  target/ deleted once, before run 1. Nothing was cleaned between runs.
+   Result:  all five exit 0, BUILD SUCCESS, 0 failures, 0 errors, 1 skipped
+   Run 1:   38.3 s (Maven Total time 34.573 s)
+   Run 2:   32.4 s (Maven Total time 28.835 s)
+   Run 3:   32.5 s (Maven Total time 28.809 s)
+   Run 4:   33.8 s (Maven Total time 29.758 s)
+   Run 5:   33.1 s (Maven Total time 29.498 s)
+
+4. Demo, Windows PowerShell
+   Command: Measure-Command { .\demo.cmd }
+   Result:  exit 0, last line report/index.html
+   Time:    14.78 s
+
+5. Demo, Git Bash
+   Command: ./demo.sh
+   Result:  exit 0, last line report/index.html. Same output as demo.cmd apart from the loopback port numbers.
+   Time:    15.84 s, taken with `date` before and after, not with Measure-Command
+
+6. Python cross-check, Windows PowerShell
+   Command: Measure-Command { python -I tools\check_vectors.py vectors\vectors.tsv }
+   Result:  exit 0, "34 rows checked, 0 problems"
+   Time:    0.17 s
+
+Not covered by this rehearsal: the GitHub Actions workflow has not been run. Nothing here ran on Ubuntu, on
+Temurin 25 or on a GitHub runner, so the Ubuntu leg of the workflow is untested.

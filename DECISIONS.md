@@ -1539,3 +1539,65 @@ under 4850 (W6). Each is a README limit now.
 | adversarial | minor | probe exit code on refusal | declined, W10 |
 | adversarial | minor | I1 ratio over 1 | fixed, W3 |
 | adversarial | minor | Python reads numbers more loosely than Java | fixed, W9 |
+
+## DevOps pass: the workflow file and a clean-clone rehearsal
+
+### E1. The workflow file, checked against the spec (2026-11-22)
+
+- `.github/workflows/ci.yml` was checked against spec section 3 (the CI file of project 1, plus Python) and the CI
+  line of project 1's spec. Every point holds, so the file was not changed:
+  - one job, matrix `ubuntu-latest` and `windows-latest`, `fail-fast: false`;
+  - `actions/setup-java` with Temurin 25 only;
+  - `actions/setup-python` pinned to a major version tag, with Python 3.12;
+  - every `run` step sets `shell: bash` (there are three);
+  - steps in order: checkout, setup-java, setup-python, `./mvnw -B verify`,
+    `python tools/check_vectors.py vectors/vectors.tsv`, `./demo.sh`, then an upload of `target/surefire-reports`
+    and `report/` with `if: always()`;
+  - the cross-check calls `python`, not `python3`.
+- Action tags: `actions/checkout@v6`, `actions/setup-java@v5` and `actions/upload-artifact@v6` were listed at source
+  by project 1 (B3 here). `actions/setup-python@v6` was not checked at source, and this pass did not check it
+  either, because the network rule for tonight does not name GitHub. Whoever first runs the workflow confirms it.
+- The workflow has not been run. The rehearsal below ran on Windows only, on JDK 26.0.1, so it says nothing about
+  the Ubuntu leg, Temurin 25 or a GitHub runner.
+
+### E2. The clean-clone rehearsal (2026-11-22)
+
+- No java process was running before the first build, so no other Maven build was in progress. The plain commands
+  therefore used the shared Maven home, as B2 left for this pass. `MAVEN_USER_HOME` was not set.
+- Clone, in Git Bash: `cd /c/scratch && git clone /c/Users/Alex/Projects/webhook-reliability-lab webhook-devops-clone`,
+  at commit `4bbc94e`. The clone took the machine's `core.autocrlf=true` (this repo's own `.git/config` sets
+  `false`, and a clone does not copy that), so the Java sources and the Markdown files were checked out with CRLF
+  endings. That is a case the build had not met before.
+- Git checks in the clone:
+  - `git ls-files -s mvnw demo.sh`: both `100755`.
+  - `git ls-files --eol`: `vectors/vectors.tsv` and `evidence/round1.txt` show `i/lf w/lf attr/-text`; `mvnw` and
+    `demo.sh` show `i/lf w/lf` with `eol=lf`; `mvnw.cmd` and `demo.cmd` show `i/lf w/crlf` with `eol=crlf`;
+    `planted/REGISTER.csv` shows `i/lf w/lf`; Java, Python and Markdown files show `i/lf w/crlf attr/text=auto`.
+- Builds, all in the clone and in this order: `bash ./mvnw -B verify` in Git Bash; then in PowerShell
+  `.\mvnw.cmd -B "-Dmaven.repo.local=C:\scratch\webhook-cold-repo" verify` with that folder new and empty; then
+  `.\mvnw.cmd -B verify` five times in a row. Every run exited 0 with BUILD SUCCESS and a Surefire summary of
+  0 failures, 0 errors and 1 skipped. After the Git Bash build, `ls target/surefire-reports | grep HttpProbeTest`
+  printed its two report files.
+- `.\demo.cmd` and `./demo.sh` both exited 0 and ended with `report/index.html`. Their outputs are the same apart
+  from the loopback port numbers. `python -I tools\check_vectors.py vectors\vectors.tsv` exited 0.
+- `git status --short` in the clone printed nothing after the builds and the demos: `target/` and `report/` are
+  ignored, and nothing else was written.
+- Nothing broke on the clean clone, so this pass changed no code, test or build file.
+
+### E3. The timings file and the README times (2026-11-22)
+
+- `evidence/timings.txt` was written in an editor, ASCII only, from the command output, and not by shell
+  redirection. It gives each command, what was empty before it, the result and the time.
+- "Cold cache" means what criterion 20 says: an empty local repository. The Maven 3.9.16 distribution was already
+  in the wrapper cache under the user's home folder, so its download is not in the cold figure. A first run on a
+  machine with no Maven home at all also downloads the distribution. That case was not timed.
+- The two Git Bash times were taken with `date` before and after, not with `Measure-Command`. The file says so.
+- The README "How to run" table now quotes these times and points to the file. The earlier demo and cross-check
+  times (15.3 s and 0.15 s) were replaced with the clean-clone figures, and the full-test time left open at G4 is
+  filled in. The README CI section has one new paragraph on the rehearsal that says what it does not cover. The
+  workflow is still described as not run, and CI is still not listed under "What this shows".
+
+### E4. Scratch folders (2026-11-22)
+
+- This pass made `C:\scratch\webhook-devops-clone`, `C:\scratch\webhook-cold-repo` and
+  `C:\scratch\webhook-devops-logs`, and deleted them when it was done.

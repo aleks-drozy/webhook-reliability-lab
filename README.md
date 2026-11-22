@@ -47,9 +47,12 @@ Demo needs JDK 22 or newer. The build compiles at release level 21.
 
 | What | Windows (PowerShell) | Other systems | Measured time |
 |---|---|---|---|
-| Demo | `.\demo.cmd` | `./demo.sh` | 15.3 s on the build machine, idle; it depends on load |
-| Full tests | `.\mvnw.cmd -B verify` | `./mvnw -B verify` | to be timed at the clean-clone run |
-| Python cross-check | `python -I tools\check_vectors.py vectors\vectors.tsv` | `python3 -I tools/check_vectors.py vectors/vectors.tsv` | 0.15 s on the build machine |
+| Demo | `.\demo.cmd` | `./demo.sh` | 14.8 s on the build machine, from a clean clone; it depends on load |
+| Full tests | `.\mvnw.cmd -B verify` | `./mvnw -B verify` | 32.4 s to 38.3 s with a warm Maven cache, 57.3 s with an empty one |
+| Python cross-check | `python -I tools\check_vectors.py vectors\vectors.tsv` | `python3 -I tools/check_vectors.py vectors/vectors.tsv` | 0.17 s on the build machine |
+
+The times come from one clean-clone rehearsal on the Windows build machine. Each is listed with its command in
+`evidence/timings.txt`.
 
 The demo runs from source with the JDK alone: no Maven, no network. It prints the fault matrix, the invariants,
 the receivers broken on purpose, the idempotency rules and a loopback HTTP run, and ends with
@@ -285,6 +288,11 @@ Built against the public API docs. Not affiliated with or endorsed by any provid
 ## CI
 
 A workflow file is included at `.github/workflows/ci.yml`. It has not been run.
+
+A local rehearsal on the Windows build machine built a fresh clone with both wrappers, `bash ./mvnw -B verify` in
+Git Bash and `.\mvnw.cmd -B verify` in PowerShell, and the PowerShell build was green five times in a row
+(`evidence/timings.txt`). It does not cover the Ubuntu leg of the workflow, Temurin 25 or a GitHub runner. One
+action tag in the file was not checked at source (`DECISIONS.md` B3).
 
 ## Licence
 
