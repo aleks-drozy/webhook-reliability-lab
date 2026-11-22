@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import lab.check.ReceiverFactory;
 import lab.planted.Planted;
+import lab.planted.PlantedCatalogue;
 import lab.receiver.ReferenceReceiver;
 import lab.report.ConsoleReport;
 import lab.report.Counts;
@@ -56,11 +57,14 @@ class MainTest {
         assertTrue(rows(printed, FaultKind.STALE_REPLAY).get(0).contains(" 4xx "), printed);
         assertTrue(printed.contains("reference receiver: no violation found in 3 seeded runs, 0 false alarms\n"));
         assertTrue(printed.contains("reference receiver on port ") && printed.contains(": 7 of 7 probe cases"));
-        // Parts 2, 4 and 6 need a planted receiver, and none is registered yet.
-        long matrixRows = printed.lines().filter(line -> line.endsWith("  not registered yet")).count();
-        assertEquals(FaultKind.values().length, matrixRows, printed);
-        assertTrue(printed.contains("\nround 1: not registered yet\n"), printed);
-        assertTrue(printed.contains("\nplanted receivers: not registered yet\n"), printed);
+        // Parts 2, 4 and 6 show the planted receivers. The careless one accepts what the reference rejects.
+        List<String> stale = List.of(rows(printed, FaultKind.STALE_REPLAY).get(0).split(" +"));
+        String sent = stale.get(stale.size() - 1);
+        assertEquals(List.of("4xx", sent, "of", sent, "0", "of", sent), stale.subList(stale.size() - 7, stale.size()));
+        int planted = PlantedCatalogue.receivers().size();
+        assertTrue(printed.contains("\nround 1: " + planted + " planted, " + planted + " caught, 0 not caught\n"));
+        assertTrue(printed.contains("\nP01-no-signature-check receiver on port "), printed);
+        assertTrue(!printed.contains(ConsoleReport.NOT_REGISTERED), printed);
     }
 
     /** A receiver that never drains, given as the correct one and as a planted one, so every part shows it. */
@@ -105,7 +109,8 @@ class MainTest {
         assertEquals("0: " + Counts.block().strip(), run("counts"));
         assertTrue(run("idempotency").startsWith("0: ID1 "));
         assertTrue(run("vectors").matches("(?s)0: .* as expected, 0 mismatches"));
-        assertTrue(run("scoreboard").matches("(?s)0: .*\n0 planted items are registered\n.*"));
+        int planted = PlantedCatalogue.receivers().size();
+        assertTrue(run("scoreboard").matches("(?s)0: .*\n" + planted + " planted items are registered\n.*"));
         assertTrue(run("sample").startsWith("0: Fault matrix: "));
     }
 }

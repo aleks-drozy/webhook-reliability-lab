@@ -25,9 +25,9 @@ public final class PlantedCatalogue {
         return List.of();
     }
 
-    /** The planted receiver the demo shows beside the reference receiver. Not chosen yet (DECISIONS.md T5). */
+    /** The planted receiver the demo shows beside the reference receiver: the one that skips the signature check. */
     public static Optional<Planted> careless() {
-        return Optional.empty();
+        return receivers().stream().filter(item -> item.id().equals("P01-no-signature-check")).findFirst();
     }
 
     /**

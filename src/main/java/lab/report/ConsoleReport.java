@@ -120,13 +120,13 @@ public final class ConsoleReport {
         }
     }
 
-    /** Part 4: round 1 is the frozen checks scored now. Survivors first, then each catch with its first message. */
+    /** Part 4: the checks are unchanged since the freeze, so this is round 1 scored again. Survivors come first. */
     private void planted(List<Planted> planted) {
         List<ScoreRow> scores = Scoreboard.run(CheckCatalogue.receiverChecks(), planted, Register.load());
         long caught = scores.stream().filter(row -> row.status().equals("CAUGHT")).count();
         text.append("\nReceivers broken on purpose\nround 1: " + (planted.isEmpty() ? NOT_REGISTERED
                 : planted.size() + " planted, " + caught + " caught, " + (planted.size() - caught) + " not caught"));
-        text.append("\nround 2: not run (cut order, DECISIONS.md F2)\n");
+        text.append("\nround 2: not run, no receiver survived round 1 (DECISIONS.md V3)\n");
         List<Integer> survivorsFirst = IntStream.range(0, scores.size()).boxed()
                 .sorted(Comparator.comparing(i -> scores.get(i).status().equals("CAUGHT"))).toList();
         for (int i : survivorsFirst) {

@@ -22,6 +22,9 @@ import lab.receiver.ReferenceReceiver;
 /** The scoring rule, judged with stub checks, and the scoreboard command on the real catalogue. */
 class ScoreboardTest {
 
+    /** The latest scoreboard round committed under evidence (DECISIONS.md V2). */
+    private static final String LATEST_ROUND = "evidence/round1.txt";
+
     /** Scores one item, p1, against stub checks C0, C1, ... that return these statuses in turn. */
     private static ScoreRow score(Register register, Status... results) {
         List<Check> checks = new ArrayList<>();
@@ -49,18 +52,23 @@ class ScoreboardTest {
         assertEquals("DID_NOT_RUN", score(reasoned, Status.ERROR).status());
     }
 
-    /** The committed register has the header row only, so the command scores the correct receiver alone. */
+    /**
+     * Criterion 15. The command on the real catalogue prints, below its first line, exactly what the latest evidence
+     * file holds: the count, every planted item's status, killing checks and prediction, and the false alarms. When a
+     * check or a planted receiver changes, a new round is recorded and LATEST_ROUND names it.
+     */
     @Test
-    void theCommandFindsNoFalseAlarmsOnTheRealCatalogueAndWritesWhatItPrints(@TempDir Path dir) throws IOException {
+    void theCommandPrintsWhatTheLatestEvidenceFileHoldsAndWritesWhatItPrints(@TempDir Path dir) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         Path file = dir.resolve("evidence/round0.txt");
         Map<String, String> options = Map.of("--round", "0", "--frozen-at", "abc1234", "--write", file.toString());
         assertEquals(0, Scoreboard.command(options, new PrintStream(bytes, true, StandardCharsets.UTF_8)));
         String printed = bytes.toString(StandardCharsets.UTF_8);
         int checks = CheckCatalogue.receiverChecks().size();
-        assertEquals(List.of("scoreboard round 0, checks frozen at abc1234, " + checks + " checks",
-                "0 planted items are registered", "correct receiver reference: 0 false alarms (status SURVIVED)"),
-                printed.lines().toList());
+        assertEquals("scoreboard round 0, checks frozen at abc1234, " + checks + " checks",
+                printed.lines().findFirst().get());
+        String latest = Files.readString(Path.of(LATEST_ROUND), StandardCharsets.UTF_8);
+        assertEquals(latest.lines().skip(1).toList(), printed.lines().skip(1).toList());
         assertEquals(printed, Files.readString(file, StandardCharsets.UTF_8));
     }
 }

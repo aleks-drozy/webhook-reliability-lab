@@ -9,6 +9,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import lab.planted.Planted;
+import lab.planted.PlantedCatalogue;
 import lab.receiver.Decision;
 import lab.receiver.Delivery;
 import lab.receiver.Outcome;
@@ -37,6 +39,16 @@ class HttpProbeTest {
         return rows.stream().filter(row -> !row.pass()).map(ProbeRow::caseName).toList();
     }
 
+    /** Puts the receiver behind its own server, probes it and stops the server. */
+    private static List<String> failingCases(Receiver receiver) {
+        ReceiverHttpServer server = ReceiverHttpServer.start(receiver);
+        try {
+            return failingCases(server);
+        } finally {
+            server.stop();
+        }
+    }
+
     @Test
     void theReferenceReceiverPassesAndItsStateOverHttpEqualsTheStateInProcess() throws Exception {
         Receiver reference = new ReferenceReceiver(CONFIG);
@@ -61,13 +73,18 @@ class HttpProbeTest {
                 return new Decision(200, Outcome.ACCEPTED, "stub");
             }
         };
-        ReceiverHttpServer server = ReceiverHttpServer.start(always2xx);
-        try {
-            assertEquals(List.of("tampered body", "wrong secret", "stale timestamp", "missing header"),
-                    failingCases(server));
-        } finally {
-            server.stop();
-        }
+        assertEquals(List.of("tampered body", "wrong secret", "stale timestamp", "missing header"),
+                failingCases(always2xx));
+    }
+
+    /** Two planted receivers over real sockets, each failing the cases its one fault breaks (criterion 11). */
+    @Test
+    void twoPlantedReceiversFailTheProbeAndTheFailingCasesAreNamed() {
+        List<Planted> two = PlantedCatalogue.receivers().subList(0, 2);
+        assertEquals("P01-no-signature-check P02-reserialised-body", two.get(0).id() + " " + two.get(1).id());
+        assertEquals(List.of("tampered body", "wrong secret", "stale timestamp", "missing header"),
+                failingCases(two.get(0).factory().create(CONFIG)));
+        assertEquals(List.of("re-spaced body"), failingCases(two.get(1).factory().create(CONFIG)));
     }
 
     @Test

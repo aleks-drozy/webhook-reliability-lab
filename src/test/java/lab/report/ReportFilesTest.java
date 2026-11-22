@@ -18,8 +18,12 @@ import lab.receiver.ReferenceReceiver;
 /** The two files the reports write, each written into a temporary folder so nothing lands in the repo. */
 class ReportFilesTest {
 
+    /**
+     * With the registered planted receivers every receiver rule names at least one item its checks caught. No
+     * planted store was written (DECISIONS.md F2), so the idempotency rules say teeth not measured.
+     */
     @Test
-    void traceWritesOneLinePerRuleAndSaysTeethNotMeasuredWhileNothingIsPlanted(@TempDir Path dir) throws IOException {
+    void traceWritesOneLinePerRuleWithThePlantedItemsItsChecksCaught(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("evidence/traceability.csv");
         Traceability.write(file);
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -28,9 +32,10 @@ class ReportFilesTest {
         for (int i = 0; i < Rules.all().size(); i++) {
             Rules.Rule rule = Rules.all().get(i);
             assertTrue(lines.get(i + 1).startsWith(rule.id() + "," + rule.docUrl() + ","), lines.get(i + 1));
-            assertTrue(lines.get(i + 1).endsWith(",teeth not measured"), lines.get(i + 1));
+            boolean idempotency = rule.id().startsWith("ID");
+            assertEquals(idempotency, lines.get(i + 1).endsWith(",teeth not measured"), lines.get(i + 1));
         }
-        assertEquals("R7," + Rules.byId("R7").docUrl() + ",R7 I1,teeth not measured", lines.get(7));
+        assertEquals("R11," + Rules.byId("R11").docUrl() + ",R11,P12-unknown-type-gets-4xx", lines.get(11));
         assertEquals("ID5," + Rules.byId("ID5").docUrl() + ",ID5,teeth not measured", lines.get(18));
     }
 

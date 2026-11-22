@@ -10,20 +10,20 @@ The demo's fault matrix, from `java src/main/java/lab/Main.java sample`:
 ```text
 Fault matrix: deliveries that got the expected class, of those sent
 fault kind                                                 sent  expect  reference receiver  careless receiver (broken on purpose)
-valid, first delivery                                      1897  2xx     1897 of 1897        not registered yet
-duplicate id, inside the tolerance                         1484  2xx     1484 of 1484        not registered yet
-twin event                                                 1498  2xx     1498 of 1498        not registered yet
-real repeat event (second note)                            3002  2xx     3002 of 3002        not registered yet
-out of order                                               2258  2xx     2258 of 2258        not registered yet
-re-spaced body, validly signed                             2122  2xx     2122 of 2122        not registered yet
-rolled secret (signed with the old and the new secret)     2108  2xx     2108 of 2108        not registered yet
-unknown header entries beside a valid v1                   2110  2xx     2110 of 2110        not registered yet
-stale replay, outside the tolerance                        1488  4xx     1488 of 1488        not registered yet
-future timestamp                                           1521  4xx     1521 of 1521        not registered yet
-tampered body                                              1488  4xx     1488 of 1488        not registered yet
-wrong secret                                               1513  4xx     1513 of 1513        not registered yet
-v0 entry only                                              1491  4xx     1491 of 1491        not registered yet
-missing or malformed header                                1490  4xx     1490 of 1490        not registered yet
+valid, first delivery                                      1897  2xx     1897 of 1897        1897 of 1897
+duplicate id, inside the tolerance                         1484  2xx     1484 of 1484        1484 of 1484
+twin event                                                 1498  2xx     1498 of 1498        1498 of 1498
+real repeat event (second note)                            3002  2xx     3002 of 3002        3002 of 3002
+out of order                                               2258  2xx     2258 of 2258        2258 of 2258
+re-spaced body, validly signed                             2122  2xx     2122 of 2122        2122 of 2122
+rolled secret (signed with the old and the new secret)     2108  2xx     2108 of 2108        2108 of 2108
+unknown header entries beside a valid v1                   2110  2xx     2110 of 2110        2110 of 2110
+stale replay, outside the tolerance                        1488  4xx     1488 of 1488        0 of 1488
+future timestamp                                           1521  4xx     1521 of 1521        0 of 1521
+tampered body                                              1488  4xx     1488 of 1488        0 of 1488
+wrong secret                                               1513  4xx     1513 of 1513        0 of 1513
+v0 entry only                                              1491  4xx     1491 of 1491        0 of 1491
+missing or malformed header                                1490  4xx     1490 of 1490        0 of 1490
 ```
 <!-- sample:end -->
 
@@ -47,7 +47,7 @@ Demo needs JDK 22 or newer. The build compiles at release level 21.
 
 | What | Windows (PowerShell) | Other systems | Measured time |
 |---|---|---|---|
-| Demo | `.\demo.cmd` | `./demo.sh` | 12.8 s on the build machine |
+| Demo | `.\demo.cmd` | `./demo.sh` | 16.0 s on the build machine |
 | Full tests | `.\mvnw.cmd -B verify` | `./mvnw -B verify` | to be timed at the clean-clone run |
 | Python cross-check | `python -I tools\check_vectors.py vectors\vectors.tsv` | `python3 -I tools/check_vectors.py vectors/vectors.tsv` | 0.15 s on the build machine |
 
@@ -70,7 +70,7 @@ differ.
 
 <!-- numbers:start -->
 ```text
-Java lines (non-blank, non-comment, src/main plus src/test): 4829 in 94 files (cap 4850, the spec's cap is 4000)
+Java lines (non-blank, non-comment, src/main plus src/test): 4850 in 94 files (cap 4850, the spec's cap is 4000)
 Longest line: 120 characters at src/main/java/lab/check/RuleChecks.java:35 (limit 120)
 Largest class: 178 lines in src/main/java/lab/sender/FaultSchedule.java (limit 200)
 Checks in the catalogue: 21 receiver checks and 7 idempotency checks; vector rows: 34; planted items registered: 13
@@ -113,19 +113,66 @@ the tolerance. A JUnit test pins the file's SHA-256.
 
 ## How the lab itself was tested
 
-- Negative control: one correct receiver, the reference receiver, runs every check. The demo and
-  `scoreboard` print their false alarms.
-- Positive controls: receivers broken on purpose, one fault each. The scoreboard engine that scores them exists.
-  At this commit no planted item is registered yet, so the scoreboard scores the correct receiver alone.
+- Negative control: one correct receiver, the reference receiver, runs every check. Any check it fails is a false
+  alarm. Round 1 found 0.
 - There is one negative control, not two. A second correct receiver, built a different way, was the last item
   of the cut order and was removed (see `DECISIONS.md` Z2).
-- The checks were frozen at the local tag `checks-frozen` before any planted receiver was written. Tags are
-  local and can be moved, so they show tag order only.
-- The planted receivers are to be written after the checks were frozen (tag order), by a separate agent that
-  works in a copy of the repo without the checks, the tests and the vectors, and is instructed not to read them.
-  A prediction file comes before round 1, and round 1 is committed unchanged.
-- Round 2 was cut (see `DECISIONS.md` F2) and will not be run.
-- Hand-planted faults registered so far: 0. This is not mutation testing.
+- Positive controls: 13 receivers broken on purpose, one fault each, listed in `planted/REGISTER.csv`. Ten
+  faults come from the spec's list and three are the author's own design. 13 hand-planted faults. This is not
+  mutation testing.
+- The checks were frozen at the local tag `checks-frozen` before any planted receiver was written. The planted
+  receivers were written after the checks were frozen (tag order), by a separate agent that worked in a copy of
+  the repo without the checks, the tests and the vectors, and was instructed not to read them. That copy still
+  held the decision log and the build plan, which describe the checks in prose (`DECISIONS.md` T1).
+- The checks owner, who had read the checks and the planted code, committed a prediction for every item before
+  round 1 (tag `planted-registered`). Round 1 was then run and committed as written (`evidence/round1.txt`, tag
+  `round1`). Tags are local and can be moved, so they show tag order only.
+
+Round 1, from `evidence/round1.txt`, scored with the 21 receiver checks:
+
+| Planted | Fault | Round 1 | Checks that failed it |
+|---|---|---|---|
+| P01 | skips signature verification | CAUGHT | R1 R2 R3 R9 R12 I1 I2 I4 VEC-HEX VEC-B64 |
+| P02 | verifies a re-serialised body | CAUGHT | R1 I1 I2 I4 I6 VEC-HEX VEC-B64 |
+| P03 | no timestamp tolerance check | CAUGHT | R2 I1 I2 I4 VEC-HEX VEC-B64 |
+| P04 | checks the first v1 entry only | CAUGHT | R3 I1 I4 I6 VEC-HEX VEC-B64 |
+| P05 | trusts a v0 entry | CAUGHT | R3 I1 I2 I4 VEC-HEX VEC-B64 |
+| P06 | accepts a missing header | CAUGHT | R12 I1 I2 I4 VEC-HEX VEC-B64 |
+| P07 | changes state before verifying | CAUGHT | R1 R2 R3 R9 R10 R12 I1 I2 I3 VEC-HEX VEC-B64 |
+| P08 | fulfils on every paid event | CAUGHT | R5 R8 I1 I2 |
+| P09 | blanket type and object key | CAUGHT | R6 R7 R10 R13 I1 I6 |
+| P10 | last write wins in arrival order | CAUGHT | R7 I1 I2 |
+| P11 | answers a duplicate with 409 | CAUGHT | R4 R8 I4 VEC-HEX VEC-B64 |
+| P12 | rejects an unknown event type | CAUGHT | R11 |
+| P13 | created used as an order key | CAUGHT | R7 R13 I1 I2 I6 |
+
+- Every item was caught, and every prediction named the same failing checks. On round 1 alone the set was too
+  easy for these checks, so this table is not a score to quote. The spec's next step is a harder set from the
+  same separate author, scored as round 1b. It has not been run (`DECISIONS.md` V3).
+- Round 2 adds checks for the items that survive. Round 1 had no survivor, so round 2 has not been run.
+- `evidence/traceability.csv`, written by `trace`, lists for each rule its checks and the planted items those
+  checks caught. No planted idempotency store was written, so ID1 to ID7 say "teeth not measured".
+
+## What the checks still miss
+
+A scratch run outside the repo put nine more receivers, each broken in one way, through the same 21 checks
+(`DECISIONS.md` V4). The checks owner wrote them after round 1, so they are not registered and the scoreboard
+does not count them. Three were caught. These six were not:
+
+| Fault | Why no check fails it |
+|---|---|
+| Accepts a `v1` entry that is only the start of the right signature, one character included | No check sends a cut signature. |
+| Checks the signature against the first `t` entry and the age against a second `t` entry | No check sends two `t` entries. |
+| Strips white space around the body before verifying it | No check adds white space outside the JSON object. |
+| Compares signatures with `String.equals`, not in constant time | The difference is timing, and the checks judge answers and state only. |
+| Forgets event ids at every drain | Every state change here is idempotent, so a duplicate applied again changes nothing a check can see. |
+| Drops a note whose note id was seen on another order | The lab's note ids differ across orders. |
+
+In the scratch adversarial pass the reference receiver rejected the deliveries behind the first three: a cut
+signature, a second `t` entry and a space after the signed body (`DECISIONS.md` V5). The first two matter most
+for security: a one-character signature can be guessed, and a second `t` entry would let an old delivery past
+the tolerance. If they are registered in a later round, checks for the survivors
+belong to round 2.
 
 ## Idempotency rules
 
@@ -157,6 +204,10 @@ The full per-provider table for R4, R5, R6 and R13 is in `RULES.md`.
 - Refunds and other backward state changes are not modelled.
 - Only the schemes listed in `SCHEMES.md`.
 - The events are synthetic, and the HTTP run talks to loopback only.
+- No limit on body size or header length. The HTTP adapter reads the whole body into memory: a 16 MiB signed
+  body was accepted over loopback in the adversarial pass (`DECISIONS.md` V5).
+- A signature header sent twice over HTTP is joined with a comma, which gives two `t` entries, so the delivery is
+  rejected with a 4xx.
 
 ## How this differs from jobq
 
@@ -186,6 +237,7 @@ Built against the public API docs. Not affiliated with or endorsed by any provid
 - Probing an endpoint that is not on loopback. That is a next step: the probe refuses any other host.
 - The `serve` command, which would start the reference receiver on loopback. It was cut (`DECISIONS.md` F2).
 - Planted idempotency stores. None were written: they were the first item of the cut order.
+- Round 1b, a harder set of planted receivers from the separate author, and round 2, checks for the survivors.
 - A second correct receiver that keeps no event id set (the no-event-id case). It was the last item of the cut
   order.
 - The report page holds the console report only. The separate tables are in `RULES.md`.

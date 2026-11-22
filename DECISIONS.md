@@ -1162,6 +1162,7 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - This commit is on the branch `planted-receivers`, which is red for the four tests named in T6. It is committed
   before those tests are fixed, because running them prints the scoreboard rows. The tag `planted-registered` is
   put on it. Tags are local and can be moved, so they show order only.
+
 ### V2. Round 1, committed unchanged (2026-11-22)
 
 - Command, from the repo root in PowerShell, at the commit tagged `planted-registered`:
@@ -1177,3 +1178,106 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   repeated as round 1b with both sets kept. This build cannot start agents (build rules), so round 1b is left to
   the orchestrator. Whoever writes those receivers has not seen this result only if they are a new agent that
   does not read this file or the evidence folder.
+
+### V3. Round 2 is not run, because nothing survived round 1 (2026-11-22)
+
+- Plan section (d) step 5 says: add tests for survivors, then record round 2 beside round 1. Round 1 had no
+  survivor, so no check was added and the folder `src/main/java/lab/check` is unchanged apart from one doc comment
+  (V6). A round 2 file now would be the same 21 checks run again, so it is not written. The demo prints
+  `round 2: not run, no receiver survived round 1 (DECISIONS.md V3)`.
+- Spec section 8 step 5 puts round 1b first when nothing survives: the same separate agent writes harder
+  receivers and both sets are scored. This build cannot start agents, so that is left to the orchestrator. The
+  defect author asked that those receivers come from an agent that has not seen the round 1 output, or be
+  registered as `same-folder` (T6).
+- Cut 4 of F2 (round 2) still stands for any check that would be added: `counts` prints 4850 Java lines, the
+  enforced cap of Z3, so a round 2 check needs a lever from Z3 or a decision by Alex on the cap.
+- For whoever runs the next round: commit its output as its own file under `evidence/` (for example
+  `round1b.txt`), change `LATEST_ROUND` in `ScoreboardTest` to name it, and change the `round 1` label in
+  `ConsoleReport.planted`, which scores the current catalogue live.
+
+### V4. Faults the 21 checks still cannot catch, measured in a scratch run (2026-11-22)
+
+- To list honestly what the checks miss, the checks owner wrote nine more receivers, each broken in one way, as
+  anonymous subclasses of the reference receiver in `C:\scratch\webhook-lead-gaps\Gaps.java`, compiled against
+  `target/classes`, and scored them with `Scoreboard.run` over the 21 receiver checks. They are not in the repo,
+  not registered and not counted by the scoreboard: they were written after round 1 by someone who had read the
+  checks, so they would be `same-folder`, and round 1b belongs to the separate author (V3). The output is kept in
+  `C:\scratch\webhook-lead-gaps\run2.txt`.
+- Caught: at most two notes per order (R5, I1, I6: a twin of a note counts toward the limit), tries only the first
+  accepted secret (R3), treats a timestamp exactly at the tolerance as outside it (VEC-HEX, VEC-B64).
+- Survived, and listed in the README section "What the checks still miss": a `v1` entry that is only a prefix of
+  the right signature is accepted; the signature is checked with the first of two `t` entries and the age with the
+  last; the body is stripped of white space before verifying; signatures are compared with `String.equals`; event
+  ids are forgotten at every drain; a note is dropped when its note id was seen on another order.
+- Of those six, the first three are faults a new check could catch with one delivery each (a cut signature, a
+  second `t` entry, a space after the signed body). The fourth is timing, and no check of answers and state can see
+  it. The last two change nothing in this lab's domain: every state change is idempotent, and note ids differ
+  across orders. No check was added for any of them (V3).
+
+### V5. The adversarial pass on the reference receiver (2026-11-22)
+
+- Spec section 11 asks for an attempt to break the reference receiver with odd headers, huge bodies, non-UTF-8
+  bytes and timestamps exactly at the tolerance, with every finding logged here, fixed or not. The same scratch
+  harness (V4) sent 27 deliveries in process to a reference receiver on the hex scheme with a tolerance of 300
+  seconds, and 4 over loopback HTTP. Each in-process case checked the status class and whether the state changed.
+- All 27 came out as expected. Accepted with a 2xx and applied: a body padded with spaces to 1 MiB (4 ms) and to
+  16 MiB (85 ms), the `t` entry written last, 10,000 junk `v1` entries before the right one (3 ms), and a timestamp
+  exactly 300 seconds old or ahead. Rejected with a 4xx and no state change: 1 MiB of letters, a byte 0xFF or a NUL
+  inside an id, a UTF-8 byte order mark, an empty body, a space added after signing, a second `t` entry before or
+  after, a signature cut in half or to one character, a signature in upper case, 10,000 junk `v1` entries only, a
+  header of 1 MiB of letters, a line feed after each comma, a space before `v1`, 301 seconds old or ahead, `t=0`,
+  18 nines and 19 digits.
+- Findings, not fixed: (1) there is no limit on body size: the HTTP adapter reads the whole body into memory, and
+  a signed 16 MiB body was accepted over loopback in 179 ms; (2) there is no limit on header length or on the
+  number of `v1` entries, which are each compared with each accepted secret; (3) a signature header sent twice
+  over HTTP is joined with a comma (H4), which gives two `t` entries, so even the same valid header twice is
+  rejected with a 4xx. The adapter is a thin layer with no logic of its own (spec section 6) and runs on loopback
+  only, so a size limit is left as a next step. The README lists (1) and (3) under Limits.
+- These cases are not committed as JUnit tests. `counts` prints 4850, the enforced cap, and the build rules do not
+  allow loosening `StructureTest` again. Most of them are covered one layer down: two `t` entries, a line feed or
+  a space in the header, the `t` value forms (`SignatureHeaderTest`), the edges of the tolerance (`SchemeTest`,
+  and vector rows `hex-02`, `hex-03` and their Base64 twins, which `ReceiversTest` and VEC-HEX send to the
+  receiver), invalid UTF-8, a byte order mark and raw control characters (`FlatJsonTest`). Not covered by any
+  committed test: a huge body, a cut or upper-case signature at the receiver, a space added after signing, and
+  many `v1` entries. They are the first rows to add to the table in `ReceiversTest` if the cap allows.
+
+### V6. The four tests that assumed nothing was planted, and the other changes after round 1 (2026-11-22)
+
+- The four tests in T6 asserted the empty register of module 7, which was true when they were written and is not
+  true now. Each was changed to assert what is true with 13 items registered, and none asserts less than before:
+  - `ScoreboardTest`: the test now holds criterion 15. It runs `scoreboard` on the real catalogue and requires
+    every line after the first to equal the latest evidence file (`evidence/round1.txt`): the count, each item's
+    status, killing checks and prediction, and the false alarm line. It still checks exit code 0, the header line
+    and that `--write` writes what is printed.
+  - `ReportFilesTest`: the trace test now requires every receiver rule R1 to R13 to name at least one planted item,
+    ID1 to ID7 to say `teeth not measured` (no planted store, F2), and the exact R11 and ID5 lines.
+  - `MainTest`: the scoreboard line takes the count from the catalogue. The demo test now requires the careless
+    column, the round 1 line with every item caught, the first planted receiver in the loopback run and no
+    `not registered yet` anywhere, in place of asserting that text.
+- `HttpProbeTest` has the two planted runs that criterion 11 asks for: over real loopback sockets P01 fails the
+  probe on `tampered body`, `wrong secret`, `stale timestamp` and `missing header`, and P02 on `re-spaced body`. A
+  helper that starts, probes and stops a server serves this test and the stub test.
+- `PlantedCatalogue.careless()` returns P01 (skips signature verification), so the fault matrix shows a planted
+  receiver beside the reference receiver: in the README sample it got 0 of each rejected fault kind. The demo
+  probes the first two planted receivers, P01 and P02.
+- The doc comment of `src/main/java/lab/check/ReceiverFactory.java` no longer names `AlternateReceiver`, as Z2 said
+  it would be after round 1. It is a comment only, and it comes after the tag `round1`, so
+  `git diff --quiet checks-frozen round1 -- src/main/java/lab/check vectors` still exits 0.
+- `evidence/traceability.csv` was written by `java src\main\java\lab\Main.java trace` with the round 1 checks and
+  is committed. Every rule R1 to R13 names at least one planted item that its checks caught.
+- `OrderBook` (T4): the overridable `fulfils` rule is accepted. P08 needs it, the reference behaviour is the same,
+  and `OrderBookTest` passes.
+- The README sample and numbers blocks were pasted again from `sample` and `counts`, and the sections on how the
+  lab was tested and what the checks still miss were written from `evidence/round1.txt` and V4. The demo time in
+  the README is now 16.0 s: `Measure-Command { .\demo.cmd }` here, exit code 0, last line `report/index.html`.
+  The demo is slower than the 12.3 s of Z1 because part 4 now scores 13 planted receivers.
+- `java src\main\java\lab\Main.java counts`: 4850 Java lines in 94 files, the enforced cap of Z3 exactly.
+  `verify` with this build's Maven home (B2): 94 tests, 0 failures, 0 errors, 1 skipped (the stub), 38.2 s by
+  `Measure-Command`. The greps of criteria 10, 21 and 24 matched nothing.
+
+### V7. Merged into `main` (2026-11-22)
+
+- `planted-receivers` holds two commits that are red on purpose: the predictions (V1) and round 1 (V2). They were
+  committed before the four tests were fixed, so that no test output could show the scoreboard before the
+  predictions were fixed. The commit that holds V3 to V7 is green, and `main` is fast-forwarded to it. The branch
+  is left in place. Nothing was pushed.

@@ -1,0 +1,21 @@
+rule,doc_url,checks,planted_caught
+R1,https://docs.stripe.com/webhooks,R1 I4 VEC-HEX VEC-B64,P01-no-signature-check P02-reserialised-body P03-no-timestamp-check P04-first-v1-only P05-trusts-v0 P06-missing-header-passes P07-state-before-verify P11-duplicate-gets-4xx
+R2,https://docs.stripe.com/webhooks,R2,P01-no-signature-check P03-no-timestamp-check P07-state-before-verify
+R3,https://docs.stripe.com/webhooks,R3,P01-no-signature-check P04-first-v1-only P05-trusts-v0 P07-state-before-verify
+R4,https://docs.stripe.com/webhooks,R4 I5,P11-duplicate-gets-4xx
+R5,https://docs.stripe.com/webhooks,R5,P08-twin-fulfils-twice
+R6,https://docs.whippy.ai/docs/introduction,R6 I6,P02-reserialised-body P04-first-v1-only P09-blanket-type-object-key P13-created-as-order-key
+R7,https://docs.stripe.com/webhooks,R7 I1,P01-no-signature-check P02-reserialised-body P03-no-timestamp-check P04-first-v1-only P05-trusts-v0 P06-missing-header-passes P07-state-before-verify P08-twin-fulfils-twice P09-blanket-type-object-key P10-last-write-wins P13-created-as-order-key
+R8,https://docs.stripe.com/webhooks,R8 I2,P01-no-signature-check P02-reserialised-body P03-no-timestamp-check P05-trusts-v0 P06-missing-header-passes P07-state-before-verify P08-twin-fulfils-twice P10-last-write-wins P11-duplicate-gets-4xx P13-created-as-order-key
+R9,https://docs.stripe.com/webhooks,R9 I3,P01-no-signature-check P07-state-before-verify
+R10,https://docs.stripe.com/webhooks,R10,P07-state-before-verify P09-blanket-type-object-key
+R11,https://docs.stripe.com/webhooks,R11,P12-unknown-type-gets-4xx
+R12,https://docs.stripe.com/webhooks,R12,P01-no-signature-check P06-missing-header-passes P07-state-before-verify
+R13,https://docs.stripe.com/webhooks,R13,P09-blanket-type-object-key P13-created-as-order-key
+ID1,https://docs.stripe.com/api/idempotent_requests,ID1,teeth not measured
+ID2,https://docs.stripe.com/api/idempotent_requests,ID2,teeth not measured
+ID3,https://docs.stripe.com/api/idempotent_requests,ID3,teeth not measured
+ID4,https://docs.stripe.com/api/idempotent_requests,ID4,teeth not measured
+ID5,https://docs.stripe.com/api/idempotent_requests,ID5,teeth not measured
+ID6,https://docs.stripe.com/api/idempotent_requests,ID6,teeth not measured
+ID7,https://docs.stripe.com/api/idempotent_requests,ID7,teeth not measured
