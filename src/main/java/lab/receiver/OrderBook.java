@@ -20,8 +20,10 @@ import lab.event.Event;
  * <p>apply is the one state change and it is idempotent: a fact or a note recorded twice changes nothing.
  * Because the state is made of sets, the order in which events are applied cannot change the result. The
  * created field of an event is not looked at.
+ *
+ * <p>The class is not final so that a receiver broken on purpose can replace the one fulfilment rule (fulfils).
  */
-public final class OrderBook {
+public class OrderBook {
 
     private enum Fact { CREATED, PAID, SHIPPED, DELIVERED }
 
@@ -51,9 +53,14 @@ public final class OrderBook {
         Fact fact = factFor(event.type());
         boolean firstTime = order.facts.add(fact);
         // Fulfilment is the one effect that must not happen twice, so it is tied to the first PAID only.
-        if (fact == Fact.PAID && firstTime) {
+        if (fact == Fact.PAID && fulfils(firstTime)) {
             order.fulfilments++;
         }
+    }
+
+    /** True when a PAID event leads to a fulfilment. Here only the first PAID of an order does. */
+    protected boolean fulfils(boolean firstPaid) {
+        return firstPaid;
     }
 
     /** How many times the order was fulfilled: 0 for an order that is unpaid or not known. */

@@ -1010,3 +1010,137 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   copies, K1) and the probe and measurement folders of modules 5 and 6.
 - The project notes in the planning vault were not updated: this build writes only to the repo and to
   `C:\scratch`.
+
+## Planted receivers (testing team, defect author)
+
+### T1. The separation copy, and what the author read (2026-11-22)
+
+- The copy was made in Git Bash from `main` at `ebe35cf3bc84e9bf422ca2c442bd9112101ee8c5`:
+
+  ```
+  cd /c/scratch && git clone "C:/Users/Alex/Projects/webhook-reliability-lab" "C:/scratch/webhook-planted-author"
+  cd /c/scratch/webhook-planted-author && rm -rf src/main/java/lab/check src/test vectors
+  find . -path ./.git -prune -o -type d -print | sort
+  ```
+
+- Folder listing of the copy after the removal (the output of the last command):
+
+  ```
+  .
+  ./.github
+  ./.github/workflows
+  ./.mvn
+  ./.mvn/wrapper
+  ./docs
+  ./planted
+  ./src
+  ./src/main
+  ./src/main/java
+  ./src/main/java/lab
+  ./src/main/java/lab/event
+  ./src/main/java/lab/http
+  ./src/main/java/lab/idem
+  ./src/main/java/lab/json
+  ./src/main/java/lab/planted
+  ./src/main/java/lab/receiver
+  ./src/main/java/lab/report
+  ./src/main/java/lab/sender
+  ./src/main/java/lab/sig
+  ./tools
+  ```
+
+- Before the clone, as the build rules ask, the author read this file and `docs/BUILD_PLAN.md` in the original
+  folder (the copy holds the same two files, F3) and ran `git status`, `git log`, `git tag` and a folder listing
+  there. The listing showed folder names under `src`, including the test folders, and no file in them.
+- In the copy the author read: `lab.receiver` (the reference receiver, the receiver contract and `OrderBook`),
+  `lab.planted` (`PlantedCatalogue`, `Planted`, `Register`, `Scoreboard`), `Event` and `EventCodec`,
+  `SignatureHeader`, `SignatureScheme`, `TimestampedHexScheme`, `Verdict`, `LineCounter`, and two parts of the
+  README (lines 60 to 80 and 110 to 135). It did not open `RULES.md` (one grep over it and the README for the
+  word planted matched only README lines), the sender package, or any file under `src/main/java/lab/check`,
+  `src/test` or `vectors`, in either folder.
+- Two things it saw that the procedure did not plan for. A `git diff --stat` in the copy printed the names and
+  line counts of the deleted check, test and vector files (no content). The README numbers block names
+  `RuleChecks.java` line 35 as the longest line.
+- Five files were copied back with `cp`, and `cmp` confirmed each one equal to the copy:
+  `src/main/java/lab/planted/SignatureFaults.java`, `src/main/java/lab/planted/HandlingFaults.java`,
+  `src/main/java/lab/planted/PlantedCatalogue.java`, `src/main/java/lab/receiver/OrderBook.java` (T4) and
+  `planted/REGISTER.csv`. The copy did not compile there, because the check package was removed, as the spec
+  allows. Tags show order only. This shows nothing about what the author could have opened: the original folder
+  is on the same machine.
+
+### T2. The thirteen planted receivers (2026-11-22)
+
+- All 13 are registered in `planted/REGISTER.csv` with authoring `separate-copy` and no equivalent reason. The
+  register holds the full description of each. The short line in the catalogue is what the scoreboard keeps.
+- From the list in spec section 8: P01 skips signature verification, P02 verifies a parsed and re-serialised
+  body, P03 no timestamp tolerance check, P04 accepts only the first `v1` entry, P05 trusts a `v0` entry, P07
+  changes state before verifying, P08 de-duplicates on event id only and fulfils on every paid event, P09 uses
+  the (type, object id) key on every type, P10 last write wins in arrival order, P11 answers a duplicate with a
+  4xx (409).
+- Of the author's own design: P06 checks the signature only when a header is present, so a delivery with no
+  header is accepted; P12 rejects a validly signed event of an unknown type with a 4xx; P13 uses `created` as an
+  ordering key and skips an event that is not newer than the last one applied to the same order.
+- P09: the register and the code comment say that the key is correct for one-off types and is one provider's
+  own advice there, and that the fault is its use on the repeatable `order.note_added`. No line calls the key
+  itself wrong.
+- Each one replaces one step of the reference receiver (plan point P11): `verify` for P01 to P06, `accept` for
+  P07 and P11, `applyOne` and `state` for P08 and P10, `isDuplicate` for P09, `parse` for P12, `applyOne` for P13.
+- A fourteenth, of the author's design, was drafted in the copy and removed before the copy-back to save lines:
+  a receiver given two accepted secrets during a roll that tries only the first. It is not registered. It is a
+  candidate if spec section 8 step 5 (round 1b) is needed, subject to T6.
+- No planted idempotency store was written (cut 1, F2).
+
+### T3. One anonymous subclass per fault, to fit the line cap (2026-11-22)
+
+- The first draft had one named nested class per fault (14 of them). With it, `counts` printed 4891 Java lines,
+  above the cap of 4850 that `StructureTest` enforces (Z3). The draft was rewritten in the copy: each fault is an
+  anonymous subclass of `ReferenceReceiver` inside the list in `SignatureFaults.receivers()` or
+  `HandlingFaults.receivers()`, with a comment above it, and the fourteenth was dropped (T2).
+- After the copy-back `java src\main\java\lab\Main.java counts` printed 4829 Java lines in 94 files, so 21 lines
+  are left under the enforced cap. Z3 counted on about 200 lines for the planted receivers, their catalogue rows
+  and the criterion 15 test together. This set takes 190 of them (4829 minus the 4639 of Z1), so the criterion 15
+  test will not fit without one of the levers in Z3.
+- Spec section 6 asks for separate classes, each with one fault. Each anonymous subclass is its own class with
+  one fault. What this costs is a class name to point at: the scoreboard and the register use the ids.
+
+### T4. A deviation: `OrderBook` got one overridable rule (2026-11-22)
+
+- P08 must fulfil an order twice when a twin of its paid event arrives. `OrderBook` was final and counts a
+  fulfilment only for the first PAID inside a private method, and `Receiver.state()` must return an `OrderBook`,
+  so no receiver could show a second fulfilment without a change there.
+- The change: the class is no longer final, and the test `fact == Fact.PAID && firstTime` became
+  `fact == Fact.PAID && fulfils(firstTime)`, where the new `protected boolean fulfils(boolean firstPaid)` returns
+  `firstPaid`. The reference behaviour is the same. It adds 3 code lines.
+- The orchestrator's brief said to copy back only the defect files. This is a fifth file, outside `lab.planted`
+  and outside the frozen folders (P13). It is recorded here for the checks owner to accept or to replace.
+
+### T5. Left for the checks owner and the testing team (2026-11-22)
+
+- `planted/PREDICTIONS.csv` (header only), the tag `planted-registered`, round 1 and the criterion 15 test.
+- `PlantedCatalogue.careless()` is still empty (P16), so the demo and the README sample block still show `not
+  registered yet` in the careless column. Choosing it changes the sample block that `ReadmeBlocksTest` checks.
+- The README numbers block was pasted again from `counts` (4829 lines, 13 planted items registered). The prose in
+  the README section on how the lab was tested still says that no planted item is registered and "registered so
+  far: 0". Z5 puts that section after round 1.
+
+### T6. The build with the planted set is red, so it is on a branch (2026-11-22)
+
+- With the five files copied back, `.\mvnw.cmd -B "-Dmaven.repo.local=C:\scratch\webhook-m2\repository" verify`
+  (this build's Maven home, B2) ran 93 tests: 4 failures, 0 errors, 1 skipped, 31.5 seconds by `Measure-Command`.
+  `StructureTest`, `AsciiSourceTest` and `ReadmeBlocksTest` passed.
+- The four failures are in tests whose names or messages say they expect nothing to be planted:
+  `ScoreboardTest.theCommandFindsNoFalseAlarmsOnTheRealCatalogueAndWritesWhatItPrints` (expects the line
+  `0 planted items are registered`),
+  `ReportFilesTest.traceWritesOneLinePerRuleAndSaysTeethNotMeasuredWhileNothingIsPlanted`,
+  `MainTest.theCommandsThatOnlyReadExitZero` and
+  `MainTest.theDemoPrintsTheSevenPartsInOrderAndEndsWithThePathOfTheReport`. The author did not open those test
+  files and did not change them: the brief said not to read the tests, and updating them is for whoever owns
+  them. No test was deleted or weakened.
+- So `main` stays green at `ebe35cf`, and the planted set, this section and the README numbers block are
+  committed on the local branch `planted-receivers`. Nothing was pushed.
+- The failure messages of the scoreboard and trace tests print the scoreboard rows and the traceability rows for
+  the planted set. The author saw them, after the five files were final and copied back, and changed nothing
+  after that. The full output is in `C:\scratch\webhook-planted-author-verify.log`. Whoever writes
+  `planted/PREDICTIONS.csv` should write it before opening that file, because the next run of the failing tests
+  will print the same rows. If round 1b is needed (spec section 8 step 5), its receivers should come from an
+  agent that has not seen this output, or be registered as `same-folder`.

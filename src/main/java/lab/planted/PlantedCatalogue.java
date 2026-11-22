@@ -2,19 +2,22 @@ package lab.planted;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lab.receiver.ReferenceReceiver;
 
 /**
- * Everything the scoreboard scores. The planted lists are empty until the planted receivers are written after
- * the freeze and registered (plan points P16 and P17).
+ * Everything the scoreboard scores. The planted receivers were written after the freeze by a separate agent in a
+ * copy of the repo without the checks, the tests and the vectors (DECISIONS.md T1). Their rows in
+ * planted/REGISTER.csv carry the full description of each fault.
  */
 public final class PlantedCatalogue {
 
     private PlantedCatalogue() {
     }
 
+    /** One receiver per fault: P01 to P06 in the signature step, P07 to P13 after it. */
     public static List<Planted> receivers() {
-        return List.of();
+        return Stream.concat(SignatureFaults.receivers().stream(), HandlingFaults.receivers().stream()).toList();
     }
 
     /** Stays empty: planted idempotency stores were the first item of the cut order (DECISIONS.md F2). */
@@ -22,7 +25,7 @@ public final class PlantedCatalogue {
         return List.of();
     }
 
-    /** The planted receiver the demo shows beside the reference receiver. Empty while none is registered. */
+    /** The planted receiver the demo shows beside the reference receiver. Not chosen yet (DECISIONS.md T5). */
     public static Optional<Planted> careless() {
         return Optional.empty();
     }

@@ -70,10 +70,10 @@ differ.
 
 <!-- numbers:start -->
 ```text
-Java lines (non-blank, non-comment, src/main plus src/test): 4639 in 92 files (cap 4850, the spec's cap is 4000)
+Java lines (non-blank, non-comment, src/main plus src/test): 4829 in 94 files (cap 4850, the spec's cap is 4000)
 Longest line: 120 characters at src/main/java/lab/check/RuleChecks.java:35 (limit 120)
 Largest class: 178 lines in src/main/java/lab/sender/FaultSchedule.java (limit 200)
-Checks in the catalogue: 21 receiver checks and 7 idempotency checks; vector rows: 34; planted items registered: 0
+Checks in the catalogue: 21 receiver checks and 7 idempotency checks; vector rows: 34; planted items registered: 13
 ```
 <!-- numbers:end -->
 
