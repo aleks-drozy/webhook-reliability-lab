@@ -5,10 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import lab.check.CheckResult;
@@ -84,48 +80,28 @@ class IdempotencyRulesTest {
             throw new IllegalStateException("operation failed");
         }));
         assertEquals(new IdemResult(IdemOutcome.EXECUTED, OK), store.execute("k", REQUEST, r -> true, () -> OK));
+        // An Error leaves nothing saved either, so the key is not blocked (review of 2026-11-22, DECISIONS.md W).
+        assertThrows(AssertionError.class,
+                () -> store.execute("e", REQUEST, r -> true, () -> { throw new AssertionError(); }));
+        assertEquals(new IdemResult(IdemOutcome.EXECUTED, OK), store.execute("e", REQUEST, r -> true, () -> OK));
     }
 
     /**
-     * ID5 with two real threads. The first thread's operation counts down "started" and then waits on "release",
-     * so the test thread knows the operation is running when it makes the second call. No sleep is used: each
-     * latch wait has a 10 second limit only so that a broken store fails the test instead of hanging it.
+     * The ID5 check uses two threads and a latch (IdemChecks). A store that holds a lock for the whole call makes
+     * the second caller wait instead of answering with a conflict. The check must give FAIL for it, after its
+     * wait limit, and not hang. Found in the review of 2026-11-22 (DECISIONS.md W).
      */
     @Test
-    void id5TwoThreadsTheSecondCallGetsAConflictAndTheOperationRunsOnce() throws InterruptedException {
-        Idempotency store = IdemChecks.referenceStore().get();
-        CountDownLatch started = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-        AtomicInteger runs = new AtomicInteger();
-        AtomicReference<IdemResult> first = new AtomicReference<>();
-        Thread firstCaller = new Thread(() -> first.set(store.execute("k", REQUEST, r -> true, () -> {
-            runs.incrementAndGet();
-            started.countDown();
-            await(release);
-            return OK;
-        })));
-        firstCaller.start();
-        IdemResult second;
-        try {
-            await(started);
-            second = store.execute("k", REQUEST, r -> true, () -> {
-                runs.incrementAndGet();
-                return OK;
-            });
-        } finally {
-            release.countDown();
-        }
-        firstCaller.join();
-        assertEquals(new IdemResult(IdemOutcome.IN_PROGRESS_CONFLICT, null), second);
-        assertEquals(new IdemResult(IdemOutcome.EXECUTED, OK), first.get());
-        assertEquals(1, runs.get());
-    }
-
-    private static void await(CountDownLatch latch) {
-        try {
-            assertTrue(latch.await(10, TimeUnit.SECONDS), "a latch was not counted down within 10 seconds");
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
+    void id5AStoreThatMakesTheSecondCallerWaitFailsAndDoesNotHang() {
+        Supplier<Idempotency> blocking = () -> {
+            Idempotency inner = IdemChecks.referenceStore().get();
+            return (key, request, valid, operation) -> {
+                synchronized (inner) {
+                    return inner.execute(key, request, valid, operation);
+                }
+            };
+        };
+        CheckResult result = runCheck("ID5", blocking);
+        assertTrue(result.message().contains("no answer within 5 seconds") && result.status() == Status.FAIL);
     }
 }

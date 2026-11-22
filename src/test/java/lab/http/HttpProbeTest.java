@@ -87,9 +87,11 @@ class HttpProbeTest {
         assertEquals(List.of("re-spaced body"), failingCases(two.get(1).factory().create(CONFIG)));
     }
 
+    /** A loopback address before an @ is user info, not the host (review of 2026-11-22). */
     @Test
     void aHostThatIsNotLoopbackIsRefusedWithTheExactMessage() {
-        for (String url : List.of("http://example.org/hook", "http://127.0.0.1.example.org/", "http://LOCALHOST/")) {
+        for (String url : List.of("http://example.org/hook", "http://127.0.0.1.example.org/", "http://LOCALHOST/",
+                "http://127.0.0.1@example.org/", "http://127.0.0.1:80@example.org/")) {
             URI remote = URI.create(url);
             IllegalArgumentException refused =
                     assertThrows(IllegalArgumentException.class, () -> Probe.run(remote, SCHEME, SECRET, () -> NOW));

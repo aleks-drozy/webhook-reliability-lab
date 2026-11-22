@@ -2,7 +2,6 @@ package lab.receiver;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HexFormat;
@@ -13,6 +12,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import lab.event.Event;
+import lab.sig.Hmac;
 
 /**
  * The state of every order: a set of facts, a set of note ids and a count of fulfilments.
@@ -88,15 +88,11 @@ public class OrderBook {
 
     /** The SHA-256 of the lines, each followed by a line feed, as lowercase hex. Equal states, equal digests. */
     public String digest() {
-        try {
-            MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
-            for (String line : lines()) {
-                sha256.update((line + "\n").getBytes(StandardCharsets.US_ASCII));
-            }
-            return HexFormat.of().formatHex(sha256.digest());
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available in this JDK", e);
+        MessageDigest sha256 = Hmac.newSha256Digest();
+        for (String line : lines()) {
+            sha256.update((line + "\n").getBytes(StandardCharsets.US_ASCII));
         }
+        return HexFormat.of().formatHex(sha256.digest());
     }
 
     private static Fact factFor(String type) {
@@ -112,7 +108,8 @@ public class OrderBook {
     /**
      * Writes an id so that a line is always plain ASCII and can be read back in one way only. ASCII letters,
      * digits, '_', '-' and '.' stay as they are. Any other character becomes a percent sign and four hex
-     * digits, and an empty id becomes a lone percent sign. Two different ids never give the same text.
+     * digits, and an empty id becomes a lone percent sign. It is written so that two different ids give different
+     * text.
      */
     private static String ascii(String id) {
         StringBuilder out = new StringBuilder();

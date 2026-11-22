@@ -45,38 +45,28 @@ public final class Main {
      * are read through env, so a test can pass its own lookup instead of setting a real variable.
      */
     static int run(String[] args, PrintStream out, Function<String, String> env) {
-        if (args.length == 0) {
-            out.println(USAGE);
-            return 2;
-        }
-        if (args[0].equals("counts")) {
-            return counts(out);
-        }
-        if (args[0].equals("sample")) {
-            out.print(SampleOutput.block());
-            return 0;
-        }
-        if (args[0].equals("trace")) {
-            Traceability.write(Path.of(Traceability.PATH));
-            out.println(Traceability.PATH);
-            return 0;
-        }
-        if (args[0].equals("report")) {
-            HtmlReport.write(Path.of(HtmlReport.PATH));
-            out.println(HtmlReport.PATH);
-            return 0;
-        }
-        if (args[0].equals("idempotency")) {
-            return IdemChecks.print(out);
-        }
-        if (args[0].equals("vectors")) {
-            return VectorChecks.print(out, List.of(ReferenceReceiver::new));
-        }
-        if (List.of("demo", "scoreboard", "probe").contains(args[0])) {
-            return withOptions(args, out, env);
-        }
-        out.println(USAGE);
-        return 2;
+        return switch (args.length == 0 ? "" : args[0]) {
+            case "counts" -> counts(out);
+            case "sample" -> printed(out, SampleOutput.block(), 0);
+            case "trace" -> {
+                Traceability.write(Path.of(Traceability.PATH));
+                yield printed(out, Traceability.PATH + "\n", 0);
+            }
+            case "report" -> {
+                HtmlReport.write(Path.of(HtmlReport.PATH));
+                yield printed(out, HtmlReport.PATH + "\n", 0);
+            }
+            case "idempotency" -> IdemChecks.print(out);
+            case "vectors" -> VectorChecks.print(out, List.of(ReferenceReceiver::new));
+            case "demo", "scoreboard", "probe" -> withOptions(args, out, env);
+            default -> printed(out, USAGE + "\n", 2);
+        };
+    }
+
+    /** Prints the text and gives the exit code. */
+    private static int printed(PrintStream out, String text, int code) {
+        out.print(text);
+        return code;
     }
 
     /** The commands that take options. They throw IllegalArgumentException for bad usage, which is exit 2. */

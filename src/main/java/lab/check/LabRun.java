@@ -26,6 +26,11 @@ import lab.sig.SignatureScheme;
  * and then judges the invariants I1 to I6. A wrong result is FAIL and an exception thrown by the receiver is
  * ERROR for every invariant the run had not judged yet. Every message starts with the seed.
  *
+ * <p>I3 drains just before and just after each delivery that must be rejected, so a rejected delivery whose
+ * effect would only show at a drain is seen too. Rule R10 lets a receiver be drained at any point. A delivery
+ * that must be accepted but is answered 4xx is judged across accept alone, because draining after it would also
+ * apply the earlier deliveries still queued (round 2, review of 2026-11-22, DECISIONS.md W).
+ *
  * <p>The receiver accepts the current secret only, so a rolled delivery is accepted for the one v1 entry that
  * matches, wherever it is. The secrets, the tolerance and the default scheme come from the example config.
  */
@@ -56,8 +61,7 @@ public final class LabRun {
 
     /** One run with the scheme named in the example config. */
     public static RunResult run(long seed, ReceiverFactory factory) {
-        Secrets.Config settings = Secrets.load(Path.of(Secrets.EXAMPLE_FILE));
-        return new LabRun(seed, settings.scheme(), settings).judgeAll(factory);
+        return run(seed, Secrets.load(Path.of(Secrets.EXAMPLE_FILE)).scheme(), factory);
     }
 
     public static RunResult run(long seed, SignatureScheme scheme, ReceiverFactory factory) {
@@ -78,7 +82,7 @@ public final class LabRun {
         }
         Map<String, CheckResult> invariants = new LinkedHashMap<>();
         for (String id : RunResult.INVARIANT_IDS) {
-            invariants.put(id, results.getOrDefault(id, result(Status.ERROR, error)));
+            invariants.put(id, results.getOrDefault(id, new CheckResult(Status.ERROR, "seed " + seed + ": " + error)));
         }
         return new RunResult(seed, Collections.unmodifiableMap(invariants), Collections.unmodifiableMap(sent),
                 Collections.unmodifiableMap(asExpected));
@@ -93,7 +97,9 @@ public final class LabRun {
         int rejected = 0;
         for (int i = 0; i < schedule.size(); i++) {
             Planned p = schedule.get(i);
-            if (drains.nextInt(4) == 0) {
+            // The seeded drain points, plus a drain before each delivery that must be rejected (I3). The random
+            // number is drawn first every time, so the seeded points are the same as before that drain was added.
+            if (drains.nextInt(4) == 0 || !p.expectAccept()) {
                 receiver.drain();
             }
             clock.set(p.sendAt());
@@ -108,13 +114,17 @@ public final class LabRun {
             }
             if (!p.expectAccept() || status / 100 != 2) {
                 rejected++;
+                if (!p.expectAccept()) {
+                    receiver.drain();
+                }
                 if (!before.equals(receiver.state().digest())) {
                     changedState.add(where);
                 }
             }
         }
-        judge("I3", changedState, rejected, "rejected deliveries changed the state");
-        judge("I4", wrongClass, schedule.size(), "deliveries got the wrong response class");
+        // Counted over the deliveries that must be rejected and any other that got a 4xx.
+        judge("I3", Checks.verdict(changedState, rejected, "rejected deliveries changed the state"));
+        judge("I4", Checks.verdict(wrongClass, schedule.size(), "deliveries got the wrong response class"));
     }
 
     /** Judges I1, I2 and I6 on the state after the final drain, and returns its digest. */
@@ -124,8 +134,11 @@ public final class LabRun {
         List<String> got = state.lines();
         List<String> differences = new ArrayList<>();
         want.stream().filter(line -> !got.contains(line)).forEach(line -> differences.add("want " + line));
+        int missing = differences.size();
         got.stream().filter(line -> !want.contains(line)).forEach(line -> differences.add("got " + line));
-        judge("I1", differences, want.size(), "order lines differ from the reference model");
+        // Out of every distinct line the two sides hold, so the count is at most the total (review, DECISIONS.md W).
+        int distinct = want.size() + differences.size() - missing;
+        judge("I1", Checks.verdict(differences, distinct, "order lines differ from the reference model"));
 
         List<String> orders = timeline.stream().map(Event::objectId).distinct().toList();
         List<String> wrongFulfilments = new ArrayList<>();
@@ -136,7 +149,7 @@ public final class LabRun {
                 wrongFulfilments.add(order + (paid ? " paid" : " unpaid") + " fulfilled " + state.fulfilments(order));
             }
         }
-        judge("I2", wrongFulfilments, orders.size(), "orders have the wrong number of fulfilments");
+        judge("I2", Checks.verdict(wrongFulfilments, orders.size(), "orders have the wrong number of fulfilments"));
 
         List<Event> notes = timeline.stream().filter(e -> Event.ORDER_NOTE_ADDED.equals(e.type())).toList();
         List<String> missingNotes = new ArrayList<>();
@@ -145,7 +158,7 @@ public final class LabRun {
                 missingNotes.add(note.noteId());
             }
         }
-        judge("I6", missingNotes, notes.size(), "real notes are missing");
+        judge("I6", Checks.verdict(missingNotes, notes.size(), "real notes are missing"));
         return state.digest();
     }
 
@@ -159,17 +172,11 @@ public final class LabRun {
         boolean same = digest.equals(receiver.state().digest());
         String outcome = same ? "changed nothing" : "changed the state";
         String message = "replaying all " + schedule.size() + " deliveries " + outcome;
-        results.put("I5", result(same ? Status.PASS : Status.FAIL, message));
+        judge("I5", new CheckResult(same ? Status.PASS : Status.FAIL, message));
     }
 
-    /** PASS when no problem was found and FAIL otherwise. The message names up to three problems. */
-    private void judge(String id, List<String> problems, int total, String what) {
-        String shown = String.join("; ", problems.subList(0, Math.min(3, problems.size())));
-        String message = problems.size() + " of " + total + " " + what + (problems.isEmpty() ? "" : ": " + shown);
-        results.put(id, result(problems.isEmpty() ? Status.PASS : Status.FAIL, message));
-    }
-
-    private CheckResult result(Status status, String message) {
-        return new CheckResult(status, "seed " + seed + ": " + message);
+    /** Keeps the result of one invariant, with the seed put in front of its message. */
+    private void judge(String id, CheckResult result) {
+        results.put(id, new CheckResult(result.status(), "seed " + seed + ": " + result.message()));
     }
 }

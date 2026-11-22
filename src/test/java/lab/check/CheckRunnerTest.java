@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import lab.receiver.Decision;
@@ -58,5 +59,23 @@ class CheckRunnerTest {
         CheckResult result = Checks.run(CheckCatalogue.receiverCheck("I1"), neverDrains);
         assertEquals(Status.FAIL, result.status());
         assertTrue(result.message().startsWith("seed " + InvariantChecks.SEEDS.get(0) + ": "), result.message());
+    }
+
+    /**
+     * The checks send the same fixtures to every receiver they judge. A receiver that blanks the body it got must
+     * not change what the next receiver gets: the reference receiver still passes R1 run after it. R1 sends
+     * the same static body to both (review of 2026-11-22, DECISIONS.md W).
+     */
+    @Test
+    void aReceiverThatChangesTheBodyItGotCannotChangeTheNextResult() {
+        ReceiverFactory blanksBodies = config -> new ReferenceReceiver(config) {
+            @Override
+            public Decision accept(Delivery delivery) {
+                Arrays.fill(delivery.body(), (byte) ' ');
+                return super.accept(delivery);
+            }
+        };
+        Checks.run(CheckCatalogue.receiverCheck("R1"), blanksBodies);
+        assertEquals(Status.PASS, Checks.run(CheckCatalogue.receiverCheck("R1"), ReferenceReceiver::new).status());
     }
 }

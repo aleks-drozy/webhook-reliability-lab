@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -110,20 +110,11 @@ public final class LineCounter {
         return new Totals(perFile.size(), code, longest, longestAt, largest, largestFile, List.copyOf(perFile));
     }
 
+    /** Sorted by the path written with forward slashes, so the order is the same on every system. */
     private static List<Path> javaFiles(Path src) throws IOException {
-        List<String> names = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(src)) {
-            for (Path p : (Iterable<Path>) walk::iterator) {
-                if (Files.isRegularFile(p) && p.getFileName().toString().endsWith(".java")) {
-                    names.add(p.toString().replace('\\', '/'));
-                }
-            }
+            return walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".java"))
+                    .sorted(Comparator.comparing((Path p) -> p.toString().replace('\\', '/'))).toList();
         }
-        Collections.sort(names);
-        List<Path> sorted = new ArrayList<>();
-        for (String name : names) {
-            sorted.add(Path.of(name));
-        }
-        return sorted;
     }
 }

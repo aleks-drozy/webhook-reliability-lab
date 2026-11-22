@@ -62,7 +62,9 @@ class MainTest {
         String sent = stale.get(stale.size() - 1);
         assertEquals(List.of("4xx", sent, "of", sent, "0", "of", sent), stale.subList(stale.size() - 7, stale.size()));
         int planted = PlantedCatalogue.receivers().size();
-        assertTrue(printed.contains("\nround 1: " + planted + " planted, " + planted + " caught, 0 not caught\n"));
+        String rounds = " (rounds recorded: evidence/round1.txt, evidence/round2.txt)\n";
+        assertTrue(printed.contains("\ncurrent checks: " + planted + " planted, " + planted + " caught, 0 not caught"
+                + rounds), printed);
         assertTrue(printed.contains("\nP01-no-signature-check receiver on port "), printed);
         assertTrue(!printed.contains(ConsoleReport.NOT_REGISTERED), printed);
     }
@@ -83,7 +85,7 @@ class MainTest {
         assertEquals(1, ConsoleReport.print(report, page, false, new PrintStream(bytes, true, StandardCharsets.UTF_8)));
         String printed = bytes.toString(StandardCharsets.UTF_8);
         assertTrue(printed.contains("never-drains receiver: violations found in 2 of 2 seeded runs, "), printed);
-        assertTrue(printed.contains("\nround 1: 1 planted, 1 caught, 0 not caught\n"), printed);
+        assertTrue(printed.contains("\ncurrent checks: 1 planted, 1 caught, 0 not caught (rounds recorded: "), printed);
         assertTrue(printed.contains("\nnever-drains CAUGHT, never drains its inbox, caught by R"), printed);
         assertTrue(printed.contains("never-drains receiver on port "), printed);
         assertTrue(Files.readString(page, StandardCharsets.UTF_8).contains("never-drains CAUGHT"));

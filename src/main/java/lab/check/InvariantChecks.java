@@ -1,6 +1,7 @@
 package lab.check;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,20 +25,26 @@ public final class InvariantChecks {
     private InvariantChecks() {
     }
 
-    /** I1 to I6 over these seeds. */
+    /**
+     * I1 to I6 over these seeds. The six checks of one list share their runs: the first of them to judge a factory
+     * runs the lab once per seed for it, and the others read those results. The factory is the key, by identity.
+     * Before 2026-11-22 each check ran the seeds again (round 2, DECISIONS.md W).
+     */
     public static List<Check> all(List<Long> seeds) {
         List<Long> fixed = List.copyOf(seeds);
+        Map<ReceiverFactory, List<RunResult>> runs = new IdentityHashMap<>();
         List<Check> checks = new ArrayList<>();
         for (String id : RunResult.INVARIANT_IDS) {
-            checks.add(new Check(id, RULE.get(id), factory -> overSeeds(id, fixed, factory)));
+            checks.add(new Check(id, RULE.get(id), factory -> overSeeds(id, runs.computeIfAbsent(factory,
+                    f -> fixed.stream().map(seed -> LabRun.run(seed, f)).toList()))));
         }
         return List.copyOf(checks);
     }
 
-    private static CheckResult overSeeds(String id, List<Long> seeds, ReceiverFactory factory) {
+    private static CheckResult overSeeds(String id, List<RunResult> runs) {
         CheckResult firstError = null;
-        for (long seed : seeds) {
-            CheckResult result = LabRun.run(seed, factory).invariants().get(id);
+        for (RunResult run : runs) {
+            CheckResult result = run.invariants().get(id);
             if (result.status() == Status.FAIL) {
                 return result;
             }
@@ -48,6 +55,6 @@ public final class InvariantChecks {
         if (firstError != null) {
             return firstError;
         }
-        return new CheckResult(Status.PASS, "no violation found in " + seeds.size() + " seeded runs");
+        return new CheckResult(Status.PASS, "no violation found in " + runs.size() + " seeded runs");
     }
 }

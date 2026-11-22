@@ -1,7 +1,5 @@
 package lab.idem;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
@@ -9,6 +7,7 @@ import java.util.Objects;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import lab.sig.Hmac;
 
 /**
  * The lab's idempotency key store, held in memory.
@@ -51,15 +50,16 @@ public final class IdempotencyStore implements Idempotency {
             }
             entries.put(key, new Entry(fingerprint, null, 0L));
         }
-        StoredResponse response;
+        StoredResponse response = null;
         try {
             response = Objects.requireNonNull(operation.get(), "the operation returned no response");
-        } catch (RuntimeException e) {
-            // Nothing is saved for a failed operation, so the same key can be used again.
-            synchronized (this) {
-                entries.remove(key);
+        } finally {
+            // Nothing is saved when the operation threw, an Error included, so the same key can be used again.
+            if (response == null) {
+                synchronized (this) {
+                    entries.remove(key);
+                }
             }
-            throw e;
         }
         synchronized (this) {
             entries.put(key, new Entry(fingerprint, response, now.getAsLong()));
@@ -90,10 +90,6 @@ public final class IdempotencyStore implements Idempotency {
 
     /** The SHA-256 of the request bytes, as lowercase hex. */
     private static String fingerprint(byte[] request) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(request));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available in this JDK", e);
-        }
+        return HexFormat.of().formatHex(Hmac.newSha256Digest().digest(request));
     }
 }

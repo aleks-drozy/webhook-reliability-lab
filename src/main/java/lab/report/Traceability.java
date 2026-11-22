@@ -14,8 +14,11 @@ import lab.planted.ScoreRow;
 import lab.planted.Scoreboard;
 
 /**
- * The traceability table: for every rule, its doc page, the checks whose rule field names it, and the planted
- * items those checks caught. A rule whose checks caught no planted item says "teeth not measured".
+ * The traceability table: for every rule, its doc page, the checks whose rule field names it, the planted items
+ * that the rule's own check failed (the check with the rule's id), and the planted items that only the other
+ * checks in the list failed. Those others are shared: an invariant or a vector check fails a receiver for any
+ * fault it sees, not only one of this rule's, so they are kept apart (review of 2026-11-22, DECISIONS.md W). A
+ * rule whose own check failed no planted item says "teeth not measured".
  */
 public final class Traceability {
 
@@ -34,16 +37,23 @@ public final class Traceability {
     public static String table(List<Planted> planted) {
         List<Check> checks = CheckCatalogue.receiverChecks();
         List<ScoreRow> scores = Scoreboard.run(checks, planted, Register.load());
-        StringBuilder csv = new StringBuilder("rule,doc_url,checks,planted_caught\n");
+        StringBuilder csv = new StringBuilder("rule,doc_url,checks,caught_by_own_check,caught_only_by_shared_checks\n");
         for (Rules.Rule rule : Rules.all()) {
             List<String> ids = new ArrayList<>();
             checks.stream().filter(check -> check.rule().equals(rule.id())).forEach(check -> ids.add(check.id()));
             IdemChecks.all().stream().filter(check -> check.rule().equals(rule.id())).forEach(c -> ids.add(c.id()));
-            List<String> caught = scores.stream().filter(row -> row.killingChecks().stream().anyMatch(ids::contains))
-                    .map(ScoreRow::id).toList();
+            List<String> own = caughtBy(scores, List.of(rule.id()));
+            List<String> shared = caughtBy(scores, ids).stream().filter(id -> !own.contains(id)).toList();
             csv.append(rule.id() + "," + rule.docUrl() + "," + String.join(" ", ids) + ","
-                    + (caught.isEmpty() ? NOT_MEASURED : String.join(" ", caught)) + "\n");
+                    + (own.isEmpty() ? NOT_MEASURED : String.join(" ", own)) + ","
+                    + (shared.isEmpty() ? "none" : String.join(" ", shared)) + "\n");
         }
         return csv.toString();
+    }
+
+    /** The planted items that at least one of these checks failed. */
+    private static List<String> caughtBy(List<ScoreRow> scores, List<String> checkIds) {
+        return scores.stream().filter(row -> row.killingChecks().stream().anyMatch(checkIds::contains))
+                .map(ScoreRow::id).toList();
     }
 }

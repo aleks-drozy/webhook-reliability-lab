@@ -131,9 +131,12 @@ class SchemeTest {
         assertFalse(Hmac.constantTimeEquals(ascii("abc"), ascii("abd")));
         assertFalse(Hmac.constantTimeEquals(ascii("abc"), ascii("abcd")));
         assertFalse(Hmac.constantTimeEquals(ascii("abc"), new byte[0]));
-        // Timing cannot be asserted in a unit test, so the source is checked for the JDK call instead.
+        // Timing cannot be asserted in a unit test, so the sources are checked for the JDK call instead: Hmac uses
+        // it, and the scheme compares signatures through Hmac and not with equals (review of 2026-11-22).
         String source = Files.readString(Path.of("src/main/java/lab/sig/Hmac.java"), StandardCharsets.UTF_8);
         assertTrue(source.contains("return MessageDigest.isEqual(a, b);"));
+        String scheme = Files.readString(Path.of("src/main/java/lab/sig/TimestampedHexScheme.java"));
+        assertTrue(scheme.contains("Hmac.constantTimeEquals(") && !scheme.contains(".equals(candidate"), scheme);
     }
 
     private static byte[] ascii(String text) {

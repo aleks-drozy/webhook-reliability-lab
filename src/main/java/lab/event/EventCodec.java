@@ -1,5 +1,6 @@
 package lab.event;
 
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lab.json.FlatJson;
@@ -35,5 +36,11 @@ public final class EventCodec {
             return new Event(id, type, objectId, (String) noteId, created);
         }
         throw new IllegalArgumentException("an event field is missing or has the wrong type");
+    }
+
+    /** The same JSON with a space after every comma and colon between tokens. The lab's ids hold neither character. */
+    public static byte[] respace(byte[] compactJson) {
+        String text = new String(compactJson, StandardCharsets.US_ASCII);
+        return text.replace(",\"", ", \"").replace("\":", "\": ").getBytes(StandardCharsets.US_ASCII);
     }
 }

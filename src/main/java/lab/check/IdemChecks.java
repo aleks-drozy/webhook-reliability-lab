@@ -4,6 +4,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -30,6 +32,8 @@ public final class IdemChecks {
     /** The injected clock in epoch seconds, shared by the checks and the stores they judge. */
     public static final AtomicLong CLOCK = new AtomicLong();
 
+    /** How long the ID5 check waits for the second caller's answer. It is a limit, not a sleep. */
+    private static final long WAIT_LIMIT_SEC = 5;
     private static final long START = 1_800_000_000L;
     private static final String KEY = "key-0001";
     private static final byte[] REQUEST = "amount=100&order=ord_1".getBytes(StandardCharsets.US_ASCII);
@@ -117,19 +121,34 @@ public final class IdemChecks {
         return verdict(ok, "same key, different request " + describe(other) + ", " + ran(runs));
     }
 
-    /** The operation itself makes the second call, so the first call is still running. No thread is needed. */
+    /**
+     * Two threads and one latch. The first call's operation starts a second thread, which makes the same call,
+     * and then waits on the latch "answered" until that call returns, for WAIT_LIMIT_SEC at most. So the second
+     * call is made while the first is still running, and its answer is taken before the first one ends. A store
+     * that makes the second caller wait (for example one that holds a lock for the whole call) gives no answer
+     * in time: FAIL, not a hang. That second thread then gets its answer once the first call ends, and stops.
+     */
     private static CheckResult callWhileRunningIsAConflict(Supplier<Idempotency> stores) {
         Idempotency store = newStore(stores);
         AtomicInteger runs = new AtomicInteger();
-        AtomicReference<IdemResult> inner = new AtomicReference<>();
-        IdemResult outer = store.execute(KEY, REQUEST, VALID, () -> {
+        AtomicReference<IdemResult> second = new AtomicReference<>();
+        CountDownLatch answered = new CountDownLatch(1);
+        Thread secondCaller = new Thread(() -> {
+            second.set(store.execute(KEY, REQUEST, VALID, counted(runs, CREATED)));
+            answered.countDown();
+        });
+        AtomicReference<IdemResult> whileRunning = new AtomicReference<>();
+        IdemResult first = store.execute(KEY, REQUEST, VALID, () -> {
             runs.incrementAndGet();
-            inner.set(store.execute(KEY, REQUEST, VALID, counted(runs, CREATED)));
+            secondCaller.start();
+            whileRunning.set(waitFor(answered) ? second.get() : null);
             return CREATED;
         });
-        boolean ok = inner.get().outcome() == IdemOutcome.IN_PROGRESS_CONFLICT
-                && outer.outcome() == IdemOutcome.EXECUTED && runs.get() == 1;
-        return verdict(ok, "call made while the first ran " + describe(inner.get()) + ", " + ran(runs));
+        IdemResult got = whileRunning.get();
+        boolean ok = got != null && got.outcome() == IdemOutcome.IN_PROGRESS_CONFLICT
+                && first.outcome() == IdemOutcome.EXECUTED && runs.get() == 1;
+        String answer = got == null ? "no answer within " + WAIT_LIMIT_SEC + " seconds" : describe(got);
+        return verdict(ok, "call made from a second thread while the first ran: " + answer + ", " + ran(runs));
     }
 
     private static CheckResult failedValidationIsNotSaved(Supplier<Idempotency> stores) {
@@ -180,5 +199,15 @@ public final class IdemChecks {
 
     private static String ran(AtomicInteger runs) {
         return "operation ran " + runs.get() + " time(s)";
+    }
+
+    /** True when the latch is counted down within the limit. */
+    private static boolean waitFor(CountDownLatch latch) {
+        try {
+            return latch.await(WAIT_LIMIT_SEC, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 }

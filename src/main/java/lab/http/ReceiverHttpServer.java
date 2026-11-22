@@ -16,7 +16,12 @@ import lab.receiver.Receiver;
 /**
  * Serves one receiver over HTTP on the loopback address, with no logic of its own. POST /webhook hands the raw
  * body and the headers to accept, and GET /state shows the order book. The JDK server with its default executor
- * runs every exchange on its one thread, so the receiver is never called from two threads at once.
+ * runs every exchange on its one dispatcher thread, so the receiver is called from that one thread only.
+ *
+ * <p>Known limits, left as they are (DECISIONS.md W): the two contexts match any path that starts with their
+ * name and any method, a body is read whole with no size limit, a receiver that throws in accept leaves the
+ * client with no status, and callers write the URL with 127.0.0.1, which is the loopback address unless the JDK
+ * is told to prefer IPv6.
  */
 public final class ReceiverHttpServer {
 

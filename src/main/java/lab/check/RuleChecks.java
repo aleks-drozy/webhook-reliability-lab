@@ -42,9 +42,10 @@ final class RuleChecks {
     static List<Check> all() {
         return List.of(
             oneByOne("R1", new Case("valid payment", true, true, s -> s.signed(PAID)),
-                new Case("re-spaced body, signed as delivered", true, true, s -> s.signed(respaced(PAID))),
+                new Case("re-spaced body, signed as delivered", true, true,
+                    s -> s.signed(EventCodec.respace(PAID))),
                 new Case("body re-spaced after signing", false, false,
-                    s -> s.withHeader(respaced(PAID), s.header(PAID))),
+                    s -> s.withHeader(EventCodec.respace(PAID), s.header(PAID))),
                 new Case("body changed after signing", false, false,
                     s -> s.withHeader(PAID_ELSEWHERE, s.header(PAID)))),
             oneByOne("R2",
@@ -116,8 +117,4 @@ final class RuleChecks {
         return text.getBytes(StandardCharsets.US_ASCII);
     }
 
-    /** The same JSON with a space after every comma and colon: other bytes, the same event. */
-    private static byte[] respaced(byte[] body) {
-        return ascii(new String(body, StandardCharsets.US_ASCII).replace(",", ", ").replace(":", ": "));
-    }
 }

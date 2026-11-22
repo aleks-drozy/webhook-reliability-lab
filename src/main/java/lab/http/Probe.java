@@ -8,7 +8,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -72,8 +71,7 @@ public final class Probe {
         byte[] created = EventCodec.encode(timeline.get(0));
         byte[] paid = EventCodec.encode(timeline.get(1));
         // Plan point P8: re-spaced first and then signed, so it is a valid delivery of the exact bytes.
-        String note = new String(EventCodec.encode(timeline.get(2)), StandardCharsets.UTF_8);
-        byte[] respaced = note.replace(",", ", ").getBytes(StandardCharsets.UTF_8);
+        byte[] respaced = EventCodec.respace(EventCodec.encode(timeline.get(2)));
         List<String> secrets = List.of(secret);
         return List.of(new Case("valid", 2, created, scheme.sign(created, secrets, now)),
                 new Case("duplicate", 2, created, scheme.sign(created, secrets, now)),

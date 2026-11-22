@@ -68,19 +68,27 @@ class FaultScheduleTest {
     /**
      * Plan point P19: applied by mistake, a delivery that must be rejected would change the expected state. An
      * accepted one would not, because it is a timeline event, a duplicate or a twin. A twin has a new id and the
-     * same type, order, note and created value as a timeline event. A real repeat is a timeline note.
+     * same type, order, note and created value as a timeline event. A real repeat is a timeline note. The one
+     * exception is the last delivery, a stale replay: the very object of an accepted delivery sent before it,
+     * which changes nothing because it was applied already (review of 2026-11-22, DECISIONS.md W).
      */
     @Test
     void onlyADeliveryThatMustBeRejectedWouldChangeTheExpectedState() {
         for (long seed = 0; seed < SEEDS; seed++) {
             List<Event> timeline = FaultSchedule.timeline(seed);
             String expected = ReferenceModel.expected(timeline).digest();
-            for (Planned p : FaultSchedule.build(seed, Schemes.byName("timestamped-hex"), SECRETS)) {
+            List<Planned> schedule = FaultSchedule.build(seed, Schemes.byName("timestamped-hex"), SECRETS);
+            for (int i = 0; i < schedule.size(); i++) {
+                Planned p = schedule.get(i);
                 Event event = EventCodec.decode(p.delivery().body());
                 String label = "seed " + seed + " " + p.kind() + " " + event;
                 List<Event> withIt = new ArrayList<>(timeline);
                 withIt.add(event);
-                assertEquals(!p.expectAccept(), !expected.equals(ReferenceModel.expected(withIt).digest()), label);
+                boolean last = i == schedule.size() - 1;
+                assertTrue(!last || p.kind() == FaultKind.STALE_REPLAY
+                        && schedule.subList(0, i).stream().anyMatch(q -> q.delivery() == p.delivery()), label);
+                boolean changes = !expected.equals(ReferenceModel.expected(withIt).digest());
+                assertEquals(!p.expectAccept() && !last, changes, label);
                 boolean twin = timeline.stream().anyMatch(e -> !e.id().equals(event.id())
                         && new Event(event.id(), e.type(), e.objectId(), e.noteId(), e.created()).equals(event));
                 assertEquals(p.kind() == FaultKind.TWIN, twin, label);

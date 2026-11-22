@@ -1,7 +1,6 @@
 package lab.check;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -39,10 +38,14 @@ class RulesDocTest {
         assertEquals(List.of(), missing);
     }
 
-    /** At least one mark per provider cell: 4 rules (R4, R5, R6, R13) by 3 providers. */
+    /**
+     * One mark per provider cell: each of the rows for R4, R5, R6 and R13 holds exactly 3 marks, one for each
+     * provider. Only those four table rows are counted, not the legend above them (review of 2026-11-22).
+     */
     @Test
-    void theThreeMarksAppearAtLeastTwelveTimes() throws IOException {
-        long count = MARK.matcher(rulesMd()).results().count();
-        assertTrue(count >= 12, "the marks appear " + count + " times, at least 12 are needed");
+    void eachProviderRowHoldsExactlyThreeMarks() throws IOException {
+        List<String> rows = rulesMd().lines().filter(line -> line.matches("[|] (R4|R5|R6|R13), .*")).toList();
+        assertEquals(4, rows.size(), rows.toString());
+        rows.forEach(row -> assertEquals(3, MARK.matcher(row).results().count(), row));
     }
 }

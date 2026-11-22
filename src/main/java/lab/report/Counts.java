@@ -26,22 +26,18 @@ public final class Counts {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.ROOT,
                 "Java lines (non-blank, non-comment, src/main plus src/test): %d in %d files "
-                + "(cap %d, the spec's cap is %d)", t.codeLines(), t.files(), LineCounter.MAX_TOTAL_LINES,
+                + "(cap %d, the spec's cap is %d)\n", t.codeLines(), t.files(), LineCounter.MAX_TOTAL_LINES,
                 LineCounter.SPEC_TOTAL_LINES));
-        sb.append('\n');
-        sb.append(String.format(Locale.ROOT, "Longest line: %d characters at %s (limit %d)",
+        sb.append(String.format(Locale.ROOT, "Longest line: %d characters at %s (limit %d)\n",
                 t.longestLine(), t.longestLineAt(), LineCounter.MAX_LINE_LENGTH));
-        sb.append('\n');
-        sb.append(String.format(Locale.ROOT, "Largest class: %d lines in %s (limit %d)",
+        sb.append(String.format(Locale.ROOT, "Largest class: %d lines in %s (limit %d)\n",
                 t.largestClass(), t.largestClassFile(), LineCounter.MAX_CLASS_LINES));
-        sb.append('\n');
         Register register = Register.load(repoRoot.resolve(Register.REGISTER_FILE),
                 repoRoot.resolve(Register.PREDICTIONS_FILE));
         sb.append(String.format(Locale.ROOT, "Checks in the catalogue: %d receiver checks and %d idempotency checks; "
-                + "vector rows: %d; planted items registered: %d", CheckCatalogue.receiverChecks().size(),
+                + "vector rows: %d; planted items registered: %d\n", CheckCatalogue.receiverChecks().size(),
                 CheckCatalogue.idempotencyChecks().size(), VectorFile.read(repoRoot.resolve(VectorFile.PATH)).size(),
                 register.ids().size()));
-        sb.append('\n');
         return sb.toString();
     }
 }

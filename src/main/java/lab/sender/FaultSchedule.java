@@ -2,7 +2,6 @@ package lab.sender;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -16,6 +15,7 @@ import lab.event.Event;
 import lab.event.EventCodec;
 import lab.event.Timeline;
 import lab.receiver.Delivery;
+import lab.sig.Hmac;
 import lab.sig.SignatureScheme;
 
 /**
@@ -26,7 +26,10 @@ import lab.sig.SignatureScheme;
  * every timeline is delivered once, some of them re-spaced, signed with two secrets or given unknown header
  * entries. Twins and one or two deliveries of each kind that must be rejected are added, the arrival order is
  * shuffled, and then one or two duplicates go in just after their originals. A delivery that must be rejected
- * carries an event that would change the state if it were applied (plan point P19).
+ * carries an event that would change the state if it were applied (plan point P19), with one exception: the
+ * last delivery re-sends one accepted first delivery, the very same request, after the clock has moved on by
+ * more than MIN_SKEW_REJECTED. That is a stale replay in the strict sense, and a receiver that answers a seen
+ * event id before it checks the timestamp gets it wrong (review of 2026-11-22, DECISIONS.md W).
  */
 public final class FaultSchedule {
 
@@ -110,6 +113,8 @@ public final class FaultSchedule {
             int at = Math.min(drafts.indexOf(original) + 1 + random.nextInt(2), drafts.size());
             drafts.add(at, new Draft(FaultKind.DUPLICATE_INSIDE_TOLERANCE, original.event(), -1, original));
         }
+        Draft replayed = firsts.get(random.nextInt(firsts.size()));
+        drafts.add(new Draft(FaultKind.STALE_REPLAY, replayed.event(), -1, replayed));
         return timeAndSign(drafts);
     }
 
@@ -151,14 +156,16 @@ public final class FaultSchedule {
         Map<String, Integer> latestStep = new HashMap<>();
         long sendAt = START;
         for (Draft draft : drafts) {
-            sendAt += 1 + random.nextInt(MAX_STEP);
+            // A replay of an earlier request is sent after the clock has jumped past every tolerance the run allows.
+            boolean replay = draft.original() != null && draft.kind() == FaultKind.STALE_REPLAY;
+            sendAt += 1 + random.nextInt(MAX_STEP) + (replay ? MIN_SKEW_REJECTED : 0);
             FaultKind kind = draft.kind();
             if (draft.step() >= 0) {
                 int latest = latestStep.getOrDefault(draft.event().objectId(), -1);
                 kind = kind == FaultKind.VALID_FIRST && latest > draft.step() ? FaultKind.OUT_OF_ORDER : kind;
                 latestStep.put(draft.event().objectId(), Math.max(latest, draft.step()));
             }
-            // A duplicate is the very same request as its original, which was planned earlier at the same index.
+            // A duplicate or a replay is the very same request as its original, planned earlier at the same index.
             Delivery delivery = draft.original() == null ? delivery(kind, draft.event(), sendAt)
                     : planned.get(drafts.indexOf(draft.original())).delivery();
             planned.add(new Planned(delivery, kind, kind.expectAccept(), sendAt));
@@ -174,7 +181,7 @@ public final class FaultSchedule {
         switch (kind) {
             // Re-spaced first and then signed, so it is a valid delivery of bytes that are not compact (P8).
             case RESPACED_BODY -> {
-                body = respace(body);
+                body = EventCodec.respace(body);
                 signedBody = body;
             }
             case ROLLED_SECRET -> signWith = random.nextBoolean() ? List.of(secrets.previous(), secrets.current())
@@ -206,26 +213,16 @@ public final class FaultSchedule {
         };
     }
 
-    /** Adds a space after every comma and colon between tokens. The lab's ids hold neither character. */
-    private static byte[] respace(byte[] compactJson) {
-        String text = new String(compactJson, StandardCharsets.US_ASCII);
-        return text.replace(",\"", ", \"").replace("\":", "\": ").getBytes(StandardCharsets.US_ASCII);
-    }
-
     /** The SHA-256 over every delivery: kind, expectAccept, sendAt, headers in sorted key order, then the body. */
     public static String sha256(List<Planned> schedule) {
-        try {
-            MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
-            for (Planned p : schedule) {
-                byte[] body = p.delivery().body();
-                String head = p.kind() + " " + p.expectAccept() + " " + p.sendAt() + " "
-                        + new TreeMap<>(p.delivery().headers()) + " " + body.length + "\n";
-                sha256.update(head.getBytes(StandardCharsets.UTF_8));
-                sha256.update(body);
-            }
-            return HexFormat.of().formatHex(sha256.digest());
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available in this JDK", e);
+        MessageDigest sha256 = Hmac.newSha256Digest();
+        for (Planned p : schedule) {
+            byte[] body = p.delivery().body();
+            String head = p.kind() + " " + p.expectAccept() + " " + p.sendAt() + " "
+                    + new TreeMap<>(p.delivery().headers()) + " " + body.length + "\n";
+            sha256.update(head.getBytes(StandardCharsets.UTF_8));
+            sha256.update(body);
         }
+        return HexFormat.of().formatHex(sha256.digest());
     }
 }

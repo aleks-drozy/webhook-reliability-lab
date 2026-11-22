@@ -18,6 +18,9 @@ import lab.check.Status;
 /** Runs every check against each receiver and scores it by the rule of spec section 6. */
 public final class Scoreboard {
 
+    /** The rounds recorded so far, oldest first. The scoreboard must print what the last one holds (criterion 15). */
+    public static final List<String> ROUNDS = List.of("evidence/round1.txt", "evidence/round2.txt");
+
     private Scoreboard() {
     }
 

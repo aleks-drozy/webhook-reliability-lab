@@ -21,12 +21,11 @@ import lab.sig.VectorFile;
 import lab.sig.Verdict;
 
 /**
- * Every test here runs against the correct receivers, judged by status class and by state. There is one, the
+ * Every test here runs against the correct receiver, judged by status class and by state. There is one, the
  * reference receiver: the alternate receiver was the last item of the cut order (DECISIONS.md Z2).
  */
 class ReceiversTest {
 
-    private static final List<Function<ReceiverConfig, Receiver>> RECEIVERS = List.of(ReferenceReceiver::new);
     private static final SignatureScheme HEX = Schemes.byName("timestamped-hex");
     private static final List<String> CURRENT = List.of("demo-secret-not-real-0001");
     private static final List<String> PREVIOUS = List.of("demo-secret-not-real-0000");
@@ -50,9 +49,10 @@ class ReceiversTest {
 
     private static final List<Case> CASES = List.of(
         new Case("R1 valid first delivery", true, true, s -> signed(s, BODY, CURRENT, NOW)),
-        new Case("R1 re-spaced body, signed as delivered", true, true, s -> signed(s, respaced(BODY), CURRENT, NOW)),
+        new Case("R1 re-spaced body, signed as delivered", true, true,
+                s -> signed(s, EventCodec.respace(BODY), CURRENT, NOW)),
         new Case("R1 body re-spaced after signing", false, false,
-                s -> withHeader(s, respaced(BODY), s.sign(BODY, CURRENT, NOW))),
+                s -> withHeader(s, EventCodec.respace(BODY), s.sign(BODY, CURRENT, NOW))),
         new Case("R1 body changed after signing", false, false, s -> withHeader(s, BODY, s.sign(OTHER, CURRENT, NOW))),
         new Case("R1 wrong secret", false, false, s -> signed(s, BODY, WRONG, NOW)),
         new Case("R2 one second too old", false, false, s -> signed(s, BODY, CURRENT, NOW - TOLERANCE - 1)),
@@ -82,10 +82,6 @@ class ReceiversTest {
         return new Delivery(body, Map.of(scheme.headerName().toLowerCase(Locale.ROOT), header));
     }
 
-    private static byte[] respaced(byte[] body) {
-        return ascii(new String(body, StandardCharsets.US_ASCII).replace(",", ", ").replace(":", ": "));
-    }
-
     private static byte[] ascii(String text) {
         return text.getBytes(StandardCharsets.US_ASCII);
     }
@@ -98,22 +94,20 @@ class ReceiversTest {
     @Test
     void everyTableCaseGetsItsStatusClassAndItsStateUnderBothSchemes() {
         for (SignatureScheme scheme : Schemes.all()) {
-            for (Function<ReceiverConfig, Receiver> factory : RECEIVERS) {
-                for (Case c : CASES) {
-                    Receiver receiver = factory.apply(config(scheme));
-                    String label = receiver.name() + ", " + scheme.name() + ", " + c.label();
-                    assertEquals(2, receiver.accept(signed(scheme, SEED, CURRENT, NOW)).status() / 100, label);
-                    receiver.drain();
-                    String before = receiver.state().digest();
-                    Decision decision = receiver.accept(c.build().apply(scheme));
-                    assertEquals(c.accepted() ? 2 : 4, decision.status() / 100, label + ": " + decision);
-                    assertEquals(c.accepted(), decision.outcome() != Outcome.REJECTED, label + ": " + decision);
-                    assertEquals(before, receiver.state().digest(), label + ": state changed before the drain");
-                    receiver.drain();
-                    assertEquals(c.changesState(), !before.equals(receiver.state().digest()), label);
-                    assertEquals(c.changesState() ? 1 : 0, receiver.state().fulfilments("ord_new"), label);
-                    assertEquals(1, receiver.state().fulfilments("ord_seed"), label);
-                }
+            for (Case c : CASES) {
+                Receiver receiver = new ReferenceReceiver(config(scheme));
+                String label = scheme.name() + ", " + c.label();
+                assertEquals(2, receiver.accept(signed(scheme, SEED, CURRENT, NOW)).status() / 100, label);
+                receiver.drain();
+                String before = receiver.state().digest();
+                Decision decision = receiver.accept(c.build().apply(scheme));
+                assertEquals(c.accepted() ? 2 : 4, decision.status() / 100, label + ": " + decision);
+                assertEquals(c.accepted(), decision.outcome() != Outcome.REJECTED, label + ": " + decision);
+                assertEquals(before, receiver.state().digest(), label + ": state changed before the drain");
+                receiver.drain();
+                assertEquals(c.changesState(), !before.equals(receiver.state().digest()), label);
+                assertEquals(c.changesState() ? 1 : 0, receiver.state().fulfilments("ord_new"), label);
+                assertEquals(1, receiver.state().fulfilments("ord_seed"), label);
             }
         }
     }
@@ -128,21 +122,19 @@ class ReceiversTest {
             expected.apply(event);
         }
         Collections.reverse(events);
-        for (Function<ReceiverConfig, Receiver> factory : RECEIVERS) {
-            Receiver receiver = factory.apply(config(HEX));
-            for (Event event : events) {
-                Delivery delivery = signed(HEX, EventCodec.encode(event), CURRENT, NOW);
-                assertEquals(2, receiver.accept(delivery).status() / 100, receiver.name() + " " + event.id());
-                assertEquals(2, receiver.accept(delivery).status() / 100, receiver.name() + " again " + event.id());
-            }
-            assertEquals(List.of(), receiver.state().lines(), receiver.name() + " before the drain");
-            receiver.drain();
-            assertEquals(expected.lines(), receiver.state().lines(), receiver.name());
-            assertEquals(1, receiver.state().fulfilments("ord_paid"), receiver.name());
-            assertEquals(0, receiver.state().fulfilments("ord_unpaid"), receiver.name());
-            receiver.drain();
-            assertEquals(expected.digest(), receiver.state().digest(), receiver.name() + " after a second drain");
+        Receiver receiver = new ReferenceReceiver(config(HEX));
+        for (Event event : events) {
+            Delivery delivery = signed(HEX, EventCodec.encode(event), CURRENT, NOW);
+            assertEquals(2, receiver.accept(delivery).status() / 100, event.id());
+            assertEquals(2, receiver.accept(delivery).status() / 100, "again " + event.id());
         }
+        assertEquals(List.of(), receiver.state().lines(), "before the drain");
+        receiver.drain();
+        assertEquals(expected.lines(), receiver.state().lines());
+        assertEquals(1, receiver.state().fulfilments("ord_paid"));
+        assertEquals(0, receiver.state().fulfilments("ord_unpaid"));
+        receiver.drain();
+        assertEquals(expected.digest(), receiver.state().digest(), "after a second drain");
     }
 
     @Test
@@ -154,14 +146,13 @@ class ReceiversTest {
             Delivery delivery = v.header() == null ? new Delivery(v.deliveredBody(), Map.of())
                     : withHeader(scheme, v.deliveredBody(), v.header());
             boolean valid = v.expect() == Verdict.VALID;
-            for (Function<ReceiverConfig, Receiver> factory : RECEIVERS) {
-                Receiver receiver = factory.apply(new ReceiverConfig(scheme, v.acceptSecrets(), v.tolerance(), v::now));
-                Decision decision = receiver.accept(delivery);
-                receiver.drain();
-                String label = receiver.name() + " " + v.id() + " " + v.caseName() + ": " + decision;
-                assertEquals(valid ? 2 : 4, decision.status() / 100, label);
-                assertEquals(valid ? 1 : 0, receiver.state().lines().size(), label);
-            }
+            ReceiverConfig config = new ReceiverConfig(scheme, v.acceptSecrets(), v.tolerance(), v::now);
+            Receiver receiver = new ReferenceReceiver(config);
+            Decision decision = receiver.accept(delivery);
+            receiver.drain();
+            String label = v.id() + " " + v.caseName() + ": " + decision;
+            assertEquals(valid ? 2 : 4, decision.status() / 100, label);
+            assertEquals(valid ? 1 : 0, receiver.state().lines().size(), label);
         }
     }
 
@@ -171,16 +162,9 @@ class ReceiversTest {
         List<Delivery> deliveries = List.of(signed(HEX, BODY, CURRENT, NOW), signed(HEX, BODY, WRONG, NOW),
                 signed(HEX, BODY, CURRENT, NOW - TOLERANCE - 1), new Delivery(BODY, Map.of()),
                 signed(HEX, ascii("paid"), CURRENT, NOW));
-        List<List<Integer>> statuses = new ArrayList<>();
-        for (Function<ReceiverConfig, Receiver> factory : RECEIVERS) {
-            Receiver receiver = factory.apply(config(HEX));
-            List<Integer> row = new ArrayList<>();
-            for (Delivery delivery : deliveries) {
-                row.add(receiver.accept(delivery).status());
-            }
-            statuses.add(row);
-        }
-        assertEquals(List.of(List.of(200, 400, 400, 400, 400)), statuses);
+        Receiver receiver = new ReferenceReceiver(config(HEX));
+        List<Integer> statuses = deliveries.stream().map(delivery -> receiver.accept(delivery).status()).toList();
+        assertEquals(List.of(200, 400, 400, 400, 400), statuses);
     }
 
     /** A class written later may replace one protected step of the reference receiver and keep the rest. */

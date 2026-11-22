@@ -61,6 +61,16 @@ def is_timestamp(text):
     return only_digits and len(text) <= 18 and (text == "0" or text[0] != "0")
 
 
+def plain_integer(text):
+    """The value of a number cell: an optional minus sign, then digits with no leading zero, and nothing else.
+
+    int() alone would also take spaces, underscores and a plus sign, which the Java reader does not."""
+    digits = text[1:] if text.startswith("-") else text
+    if digits == "" or not all(c in "0123456789" for c in digits) or (len(digits) > 1 and digits[0] == "0"):
+        raise ValueError("not a plain integer: %r" % text)
+    return int(text)
+
+
 def parse_header(header):
     """Returns (timestamp, list of v1 values), or None when the header is malformed."""
     timestamp = None
@@ -132,9 +142,9 @@ def check_row(row):
         return ["unknown case " + case]
     sign_secrets = row["sign_secrets"].split("|")
     accept_secrets = row["accept_secrets"].split("|")
-    timestamp = int(row["sign_timestamp"])
-    now = int(row["now"])
-    tolerance = int(row["tolerance"])
+    timestamp = plain_integer(row["sign_timestamp"])
+    now = plain_integer(row["now"])
+    tolerance = plain_integer(row["tolerance"])
     signed = base64.b64decode(row["signed_body_b64"], validate=True)
     delivered = base64.b64decode(row["delivered_body_b64"], validate=True)
     signatures = [signature(scheme, secret, timestamp, signed) for secret in sign_secrets]

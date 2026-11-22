@@ -4,15 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import lab.receiver.ReferenceReceiver;
 
 /** The catalogue as a whole: one check per receiver rule, and no false alarm for the correct receiver. */
 class ReceiverRulesTest {
-
-    private static final Map<String, ReceiverFactory> CORRECT =
-            Map.of("reference", ReferenceReceiver::new);
 
     @Test
     void theCatalogueHasExactlyOneCheckForEachOfR1ToR13ThenTheInvariantsAndTheVectors() {
@@ -34,11 +30,9 @@ class ReceiverRulesTest {
     void everyCatalogueCheckPassesForTheCorrectReceiver() {
         List<String> notPassing = new ArrayList<>();
         for (Check check : CheckCatalogue.receiverChecks()) {
-            for (Map.Entry<String, ReceiverFactory> receiver : CORRECT.entrySet()) {
-                CheckResult result = Checks.run(check, receiver.getValue());
-                if (result.status() != Status.PASS) {
-                    notPassing.add(receiver.getKey() + " " + check.id() + ": " + result);
-                }
+            CheckResult result = Checks.run(check, ReferenceReceiver::new);
+            if (result.status() != Status.PASS) {
+                notPassing.add(check.id() + ": " + result);
             }
         }
         assertEquals(List.of(), notPassing);

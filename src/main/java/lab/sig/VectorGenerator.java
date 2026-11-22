@@ -67,7 +67,7 @@ public final class VectorGenerator {
         row("tampered-body", NEW_ONLY, original, body("tampered_swapped_in"), sign(original), NEW_ONLY, NOW,
                 Verdict.NO_MATCHING_SIGNATURE);
         // The body is re-spaced first and then signed, so it is a valid delivery of bytes that are not compact.
-        byte[] respaced = respace(body("respaced"));
+        byte[] respaced = EventCodec.respace(body("respaced"));
         row("respaced-body", NEW_ONLY, respaced, respaced, sign(respaced), NEW_ONLY, NOW, Verdict.VALID);
 
         signedRow("wrong-secret", "wrong_secret", List.of(WRONG), NEW_ONLY, NOW, Verdict.NO_MATCHING_SIGNATURE);
@@ -127,9 +127,4 @@ public final class VectorGenerator {
         return EventCodec.encode(new Event("evt_" + name, Event.ORDER_PAID, "ord_" + name, null, SIGNED_AT));
     }
 
-    /** Adds a space after every comma and colon between tokens. The ids hold neither character. */
-    private static byte[] respace(byte[] compactJson) {
-        String text = new String(compactJson, StandardCharsets.US_ASCII);
-        return text.replace(",\"", ", \"").replace("\":", "\": ").getBytes(StandardCharsets.US_ASCII);
-    }
 }

@@ -94,8 +94,10 @@ public final class ConsoleReport {
                 + " nothing leaves this machine\n");
         report.text.append("seeds " + seeds.get(0) + " to " + seeds.get(seeds.size() - 1) + " (" + seeds.size()
                 + " seeded runs per receiver), scheme " + scheme.name() + "\n\n");
-        report.text.append(SampleOutput.matrix(seeds, scheme, careless));
-        report.invariants(seeds, scheme, correct);
+        // The first correct receiver's runs feed both the matrix and part 3, so they are made once.
+        List<RunResult> first = SampleOutput.runs(seeds, scheme, correct.get(0).factory());
+        report.text.append(SampleOutput.matrix(first, seeds, scheme, careless));
+        report.invariants(seeds, scheme, correct, first);
         report.planted(planted);
         report.idempotency();
         report.loopback(scheme, correct.get(0), planted);
@@ -103,12 +105,12 @@ public final class ConsoleReport {
     }
 
     /** Part 3: the seeded runs judged on I1 to I6, and the false alarms from the catalogue checks. */
-    private void invariants(List<Long> seeds, SignatureScheme scheme, List<Planted> correct) {
+    private void invariants(List<Long> seeds, SignatureScheme scheme, List<Planted> correct, List<RunResult> first) {
         List<Check> checks = CheckCatalogue.receiverChecks();
         List<ScoreRow> scores = Scoreboard.run(checks, correct, Register.load());
         text.append("\nInvariants I1 to I6 in the seeded runs, and false alarms in the " + checks.size() + " checks\n");
         for (int i = 0; i < correct.size(); i++) {
-            List<RunResult> runs = SampleOutput.runs(seeds, scheme, correct.get(i).factory());
+            List<RunResult> runs = i == 0 ? first : SampleOutput.runs(seeds, scheme, correct.get(i).factory());
             long broken = runs.stream().filter(run -> !run.allPass()).count();
             String found = broken == 0 ? "no violation found in " + seeds.size() + " seeded runs"
                     : "violations found in " + broken + " of " + seeds.size() + " seeded runs";
@@ -120,20 +122,27 @@ public final class ConsoleReport {
         }
     }
 
-    /** Part 4: the checks are unchanged since the freeze, so this is round 1 scored again. Survivors come first. */
+    /**
+     * Part 4: the planted receivers scored now, with the current checks, and labelled so. The figures are not
+     * typed in: before 2026-11-22 a fixed line said that round 2 was not run (DECISIONS.md W). The rounds
+     * recorded so far are named, and ScoreboardTest holds the scoreboard to the latest one. Survivors come first.
+     */
     private void planted(List<Planted> planted) {
-        List<ScoreRow> scores = Scoreboard.run(CheckCatalogue.receiverChecks(), planted, Register.load());
+        List<Check> checks = CheckCatalogue.receiverChecks();
+        List<ScoreRow> scores = Scoreboard.run(checks, planted, Register.load());
         long caught = scores.stream().filter(row -> row.status().equals("CAUGHT")).count();
-        text.append("\nReceivers broken on purpose\nround 1: " + (planted.isEmpty() ? NOT_REGISTERED
+        text.append("\nReceivers broken on purpose\ncurrent checks: " + (planted.isEmpty() ? NOT_REGISTERED
                 : planted.size() + " planted, " + caught + " caught, " + (planted.size() - caught) + " not caught"));
-        text.append("\nround 2: not run, no receiver survived round 1 (DECISIONS.md V3)\n");
+        text.append(" (rounds recorded: " + String.join(", ", Scoreboard.ROUNDS) + ")\n");
         List<Integer> survivorsFirst = IntStream.range(0, scores.size()).boxed()
                 .sorted(Comparator.comparing(i -> scores.get(i).status().equals("CAUGHT"))).toList();
         for (int i : survivorsFirst) {
             List<String> killers = scores.get(i).killingChecks();
-            // A seeded check's message starts with the seed that caught the receiver.
-            String how = killers.isEmpty() ? "not caught" : "caught by " + killers.get(0) + ": "
-                    + Checks.run(CheckCatalogue.receiverCheck(killers.get(0)), planted.get(i).factory()).message();
+            // The same check objects as the scores, so a seeded check reads the runs it made for them. Its message
+            // starts with the seed that caught the receiver.
+            List<Check> first = checks.stream().filter(check -> killers.contains(check.id())).limit(1).toList();
+            String how = first.isEmpty() ? "not caught" : "caught by " + first.get(0).id() + ": "
+                    + Checks.run(first.get(0), planted.get(i).factory()).message();
             text.append(scores.get(i).id() + " " + scores.get(i).status() + ", " + planted.get(i).description() + ", "
                     + how + "\n");
         }

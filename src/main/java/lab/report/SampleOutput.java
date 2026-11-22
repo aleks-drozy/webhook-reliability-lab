@@ -28,11 +28,13 @@ public final class SampleOutput {
     /** The README's sample block: the matrix for the demo's default seeds and the config's scheme. */
     public static String block() {
         List<Long> seeds = LongStream.range(0, ConsoleReport.DEFAULT_SEED_COUNT).boxed().toList();
-        return matrix(seeds, ConsoleReport.config().scheme(), PlantedCatalogue.careless());
+        SignatureScheme scheme = ConsoleReport.config().scheme();
+        return matrix(runs(seeds, scheme, ReferenceReceiver::new), seeds, scheme, PlantedCatalogue.careless());
     }
 
-    static String matrix(List<Long> seeds, SignatureScheme scheme, Optional<Planted> careless) {
-        List<RunResult> reference = runs(seeds, scheme, ReferenceReceiver::new);
+    /** The matrix for these runs of the reference receiver, and the careless receiver run over the same seeds. */
+    static String matrix(List<RunResult> reference, List<Long> seeds, SignatureScheme scheme,
+            Optional<Planted> careless) {
         Optional<List<RunResult>> other = careless.map(item -> runs(seeds, scheme, item.factory()));
         StringBuilder text = new StringBuilder("Fault matrix: deliveries that got the expected class, of those sent\n");
         text.append(String.format(Locale.ROOT, ROW, "fault kind", "sent", "expect", "reference receiver",
