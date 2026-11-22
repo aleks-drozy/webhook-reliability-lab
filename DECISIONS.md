@@ -429,3 +429,108 @@ Sections are added as the build goes on. Every figure here comes from a command 
 - The four modules so far are 597 lines over the running ceiling. The 2,600 checkpoint after module 6 is 222
   lines away, and modules 5 and 6 have ceilings of 440 and 320. The manager should expect the cut order of spec
   section 16 to apply at that checkpoint.
+
+## Module 5: seeded sender and the lab run
+
+### L1. What a schedule holds (2026-11-22)
+
+- `FaultSchedule.build(seed, scheme, secrets)` uses `new Random(seed)` and nothing else. There are two to four
+  orders: order 0 is always paid, order 1 never is, and the others are either (the timelines of plan point P7).
+  `FaultSchedule.timeline(seed)` makes the same first draws, so the lab run gets the same orders without the
+  schedule having to carry them.
+- Every timeline event is delivered once. Order 0's six events always get the same forms (plain, re-spaced,
+  rolled secret, real repeat, unknown entries, plain), so every kind is in every schedule. The events of the
+  other orders get a form at random. The second note of each order is the real repeat.
+- A plain first delivery is OUT_OF_ORDER when a later event of its own timeline has already arrived, and
+  VALID_FIRST otherwise. When the shuffle puts order 0's created event before its delivered event, the two swap
+  places, so every schedule has at least one of each.
+- One or two twins: a new id (`<id>_twinN`) with the same type, order, note id and `created` as a timeline event.
+  One or two deliveries of each of the six kinds that must be rejected. Then, after the shuffle, one or two
+  duplicates: the same body and header as a first delivery, put one or two places after it.
+- Plan point P19: every delivery that must be rejected carries an event of its own, either `order.paid`,
+  `order.shipped` or `order.delivered` for the unpaid order `ord_1`, or a note whose id is in no timeline.
+  `FaultScheduleTest` checks for 300 seeds that applying it to the expected state changes the digest, and that
+  applying any delivery that must be accepted does not.
+- The tampered body: the header signs the same event with `created` one higher, and the event as it was is
+  delivered. The missing or malformed header is one of three at random: no header, no `t` entry, or an entry
+  with no equals sign. The rolled secret signs with the previous and the current secret, in a random order. The
+  unknown entries and the `v0`-only header are made as the vector generator makes them.
+- `sha256` hashes, for each delivery, one line of text (kind, expectAccept, sendAt, the headers as a sorted map,
+  the body length) and then the body bytes. `DeterminismTest` changes each of the five parts in turn and checks
+  that the hash changes, and that the order of the header keys does not change it.
+
+### L2. The schedule takes no tolerance, so it is built for a range of them (2026-11-22)
+
+- The spec signature `build(seed, scheme, secrets)` has no tolerance. So the gap between two deliveries is 1 to
+  30 seconds, a delivery is signed 0 to 30 seconds before it is sent, and there are at most two duplicates, each
+  at most two places after its original. That keeps every delivery that must be accepted at most 120 seconds
+  old when it is sent (`FaultSchedule.MAX_AGE_ACCEPTED`). Stale and future timestamps are more than 86,400
+  seconds away from the clock (`MIN_SKEW_REJECTED`).
+- So the schedule is right for any tolerance from 120 to 86,400 seconds. `LabRun` refuses a tolerance outside
+  that range with an IllegalArgumentException. `FaultScheduleTest` runs the scheme's own `verify` at both ends of
+  the range for every delivery of 300 seeds under both schemes.
+
+### L3. The receiver in a lab run accepts the current secret only (2026-11-22)
+
+- The brief for this module suggested accepting the current and the previous secret, as `ReceiversTest` does.
+  The lab run accepts the current secret only. Reason: a rolled delivery carries a `v1` entry for each of the
+  two secrets. If the receiver also accepts the previous one, a receiver that reads only the first `v1` entry
+  passes every rolled delivery whose first entry is the previous secret's.
+- Measured with a scratch receiver of that kind, not kept in the repo: with the current secret only it failed
+  a run in 190 of 300 seeds, and with both secrets accepted it failed in 0 of 300.
+- A delivery signed with the previous secret alone is still covered by the R3 cases of `ReceiversTest`.
+- The secrets, the tolerance and the default scheme come from `config.example.properties` through
+  `Secrets.load`, with the keys of S4. `LabRun.run(seed, factory)` uses the scheme named there, and the
+  overload takes a scheme.
+
+### L4. How a lab run judges (2026-11-22)
+
+- One `AtomicLong` clock, set to the delivery's `sendAt` before every `accept`, the replay included. No sleeps.
+- Before each delivery the run drains with a chance of 1 in 4, drawn from `new Random(~seed)`: the drain
+  points come from the seed but not from the numbers the schedule used. It also drains after the first pass and
+  after the replay.
+- I3: the digest is taken as a string before and after `accept` for every delivery that must be rejected or that
+  got anything but a 2xx. It is kept as a string because `ReferenceReceiver.state()` returns its live book (C5).
+  The end state is left to I1.
+- I4: the status divided by 100 must be 2 for a delivery that must be accepted and 4 otherwise, so a 3xx or a
+  5xx is always wrong.
+- I5: every delivery is sent again at its own `sendAt`, then the run drains and compares the digest with the
+  one after the first pass. Sent at the end time instead, every replayed delivery would be stale and rejected,
+  and I5 would test nothing.
+- I1 compares the order lines with `ReferenceModel.expected(timeline)`. I2 reads paid or unpaid from the
+  timeline, not from the model. I6 looks up each timeline note with `OrderBook.hasNote` (L5).
+- A RuntimeException from the factory or the receiver ends the run. Invariants judged before it keep their
+  result and the others are ERROR, with `the receiver threw <class>: <message>`. Every message starts with
+  `seed <n>: `.
+- `RunResult` keeps I1 to I6 in that order, and its two count maps hold every fault kind, a 0 included.
+- `SeededInvariantsTest` runs 300 seeds for both correct receivers under both schemes. Three receivers broken on
+  purpose, written in the test only, get FAIL on the invariants their fault breaks, and a receiver or factory
+  that throws gets ERROR on all six. No test receiver makes I5 fail: `OrderBook` is final and every change to it
+  is idempotent, so a receiver could only break I5 by building its state another way.
+
+### L5. One method added to OrderBook (2026-11-22)
+
+- `OrderBook.hasNote(orderId, noteId)` is there for I6. It looks the ids up in their written form (C4), so odd
+  ids give the right answer too. Like `knows` (C4) it adds to the interface and changes no signature.
+  `OrderBookTest` has two assertions for it.
+- The other way was to read the note ids back out of `lines()`, which would tie a check to the line format.
+
+### L6. This module is over the plan's size ceiling (2026-11-22)
+
+- `java src\main\java\lab\Main.java counts` after this module prints 3060 Java lines in 60 files, longest line
+  120 characters (`ReceiversTest.java` line 37), largest class 178 lines (`FaultSchedule.java`). Module 4 ended
+  at 2378 (K6), so this module added 682. The plan's ceiling for it was 440 and its running ceiling was 2,221.
+- Where the lines went, counted the same way: 430 in main code (178 `FaultSchedule`, 145 `LabRun`, 34
+  `Secrets`, 32 `FaultKind`, 15 `ReferenceModel`, 11 `RunResult`, 7 `ReceiverFactory`, 4 `Planned`, 4 in
+  `OrderBook`) and 252 in tests (104 `SeededInvariantsTest`, 86 `FaultScheduleTest`, 59 `DeterminismTest`, 3 in
+  `OrderBookTest`).
+- A first full draft measured 3076. It was cut by 16 by building the schedule per order, finding a duplicate's
+  original by its index instead of a map, and judging I2 and I6 straight from the timeline. Nothing the brief
+  lists was dropped.
+- `FaultSchedule` is 22 lines under the 200-line class limit.
+- `Measure-Command` on the full `verify` with this build's Maven home, run twice: 11.7 and 12.2 seconds, each
+  with 65 tests, 0 failures and 0 errors. Surefire timed `SeededInvariantsTest` at 2.297 and 2.867 seconds.
+- The running total is 460 over the 2,600 checkpoint before module 6. If modules 6 to 8 land on their
+  ceilings (320, 400 and 450), the total would be about 4,230, above the 4,000 cap of criterion 23. That is a
+  projection from the budget, not a measurement. The cut order of spec section 16 has to be applied at the
+  checkpoint after module 6.

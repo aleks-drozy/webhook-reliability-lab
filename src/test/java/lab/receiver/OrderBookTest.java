@@ -1,6 +1,7 @@
 package lab.receiver;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,7 +61,9 @@ class OrderBookTest {
         assertEquals(digest, book.digest());
         assertEquals(1, book.lines().size());
         assertEquals(1, book.fulfilments("ord_1"));
+        assertFalse(book.hasNote("ord_1", "note_ord_1_c") || book.hasNote("ord_other", "note_x"));
         book.apply(note("ord_1", "note_ord_1_c"));
+        assertTrue(book.hasNote("ord_1", "note_ord_1_c") && book.hasNote("ord_1", "note_ord_1_a"));
         assertNotEquals(digest, book.digest());
         assertTrue(book.lines().get(0).contains("notes=[note_ord_1_a, note_ord_1_b, note_ord_1_c]"));
     }

@@ -62,6 +62,12 @@ public final class OrderBook {
         return order == null ? 0 : order.fulfilments;
     }
 
+    /** True when the order has a note with this id. */
+    public boolean hasNote(String orderId, String noteId) {
+        Order order = orders.get(ascii(orderId));
+        return order != null && order.notes.contains(ascii(noteId));
+    }
+
     /** One line per order, sorted. For example: ord_1 facts=[CREATED, PAID] notes=[note_a, note_b] fulfilments=1 */
     public List<String> lines() {
         List<String> lines = new ArrayList<>();
