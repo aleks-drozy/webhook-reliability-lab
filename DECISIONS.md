@@ -57,7 +57,7 @@ from scratch runs outside the repo are marked as scratch runs and cannot be repr
 - The cross-check step calls `python`, not `python3`, as the spec says: under bash on the Windows runner
   `python3` may not resolve.
 - The step points at `tools/check_vectors.py` and `vectors/vectors.tsv`. Both arrive with build module 2
-  (see `docs/BUILD_PLAN.md`). Until then the workflow would fail at that step.
+  (see the build plan, kept outside this repo). Until then the workflow would fail at that step.
 - The workflow has not been run. Nothing in this repo may say that it has.
 
 ### B4. Figures at the skeleton (2026-11-22)
@@ -72,12 +72,14 @@ from scratch runs outside the repo are marked as scratch runs and cannot be repr
 
 ### M1. The spec is split into eight build modules (2026-11-22)
 
-- The module list, the size budget and the handoffs to the other teams are in `docs/BUILD_PLAN.md`.
+- The module list, the size budget and the handoffs to the other teams are in the build plan, kept outside this
+  repo.
 - That file also fixes nineteen points the spec leaves open (its table P1 to P19), so that two modules cannot
   build one thing two ways. Examples: the signature header name is a generic lab name and the names the
   providers use stay in `SCHEMES.md`; a timestamp exactly at the tolerance edge is accepted; an unpaid order
   has no shipped or delivered event; the catalogue's ID5 check uses a nested call and needs no thread.
-  Each point is the manager agent's call for tonight. None is a statement from a provider's docs.
+  Each point is the manager agent's call for tonight. None is a statement from a provider's docs. The table is
+  copied in PUB2 below.
 - The planted receivers and stores, the reviews, the CI rehearsal and the cheat sheet are not in the module
   list. Other teams do them. Module 7 builds the scoreboard engine with an empty planted catalogue.
 - The size ceilings in the plan are a budget, not measurements. The only measured figure there is the
@@ -678,9 +680,9 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   (plan point P13, criterion 14). Tags are local and can be moved, so they show order only.
 - The planted receivers come next. They need a separate agent working under the separation procedure of spec
   section 8. This build cannot start agents, so the orchestrator arranges it.
-- The copy that procedure makes still holds `DECISIONS.md`, `docs/BUILD_PLAN.md` and `RULES.md`, which
-  describe the checks in prose. The procedure in the spec does not remove them. Q4 leaves out which fault each
-  check caught for that reason.
+- The copy that procedure makes still holds `DECISIONS.md`, the build plan (in the repo then, kept outside it
+  since the publish-readiness pass) and `RULES.md`, which describe the checks in prose. The procedure in the spec
+  does not remove them. Q4 leaves out which fault each check caught for that reason.
 
 ## Module 7: scoreboard engine and the loopback HTTP adapter
 
@@ -997,7 +999,8 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   Tags are local and can be moved, so they show order only.
 - The planted receivers come next, written by a separate agent under the separation procedure of spec section 8,
   in a clone of `main` at the commit that holds this entry. This build cannot start agents, so the orchestrator
-  arranges it. That clone still holds `DECISIONS.md`, `docs/BUILD_PLAN.md` and `RULES.md` (F3).
+  arranges it. That clone still holds `DECISIONS.md`, the build plan (in the repo then, kept outside it since the
+  publish-readiness pass) and `RULES.md` (F3).
 
 ### Z5. What the module workers left, and where each item stands (2026-11-22)
 
@@ -1052,9 +1055,10 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   ./tools
   ```
 
-- Before the clone, as the build rules ask, the author read this file and `docs/BUILD_PLAN.md` in the original
-  folder (the copy holds the same two files, F3) and ran `git status`, `git log`, `git tag` and a folder listing
-  there. The listing showed folder names under `src`, including the test folders, and no file in them.
+- Before the clone, as the build rules ask, the author read this file and the build plan (in the repo then, kept
+  outside it since the publish-readiness pass) in the original folder (the copy holds the same two files, F3) and
+  ran `git status`, `git log`, `git tag` and a folder listing there. The listing showed folder names under `src`,
+  including the test folders, and no file in them.
 - In the copy the author read: `lab.receiver` (the reference receiver, the receiver contract and `OrderBook`),
   `lab.planted` (`PlantedCatalogue`, `Planted`, `Register`, `Scoreboard`), `Event` and `EventCodec`,
   `SignatureHeader`, `SignatureScheme`, `TimestampedHexScheme`, `Verdict`, `LineCounter`, and two parts of the
@@ -1469,11 +1473,12 @@ under 4850 (W6). Each is a README limit now.
   the deleted file names and line counts, and that the author saw the round 1 statuses in failing test output
   after its files were copied back (T1, T6).
 - `separate-copy` stays in `planted/REGISTER.csv`, and this is why. The reads in the original folder before the
-  copy were of the two files the copy also holds (this file and the build plan) and of git metadata and folder
-  names, as the build rules for every agent ask. No check, test or vector content was opened in either folder
-  before the five files were final (T1). The build output came after the files were final and copied back (T6).
-  The marking is a judgement against the letter of spec section 8, which says the author was told not to open
-  the original folder. Alex may change it to `same-folder`; then those rows are scored separately.
+  copy were of the two files the copy also holds (this file and the build plan, in the repo then and kept outside
+  it since the publish-readiness pass) and of git metadata and folder names, as the build rules for every agent
+  ask. No check, test or vector content was opened in either folder before the five files were final (T1). The
+  build output came after the files were final and copied back (T6). The marking is a judgement against the
+  letter of spec section 8, which says the author was told not to open the original folder. Alex may change it
+  to `same-folder`; then those rows are scored separately.
 - README, predictions (major): it now says the full round 1 output was already in a build log on this machine
   when the predictions were written, that the agent states it did not open it, and that the match is not
   evidence of forecasting.
@@ -1658,3 +1663,76 @@ No Java, test, data or evidence file changed in this pass, so the line count and
 - A slip in this pass: a scratch Python edit opened `CHEAT_SHEET.md` for writing before its encoding step failed,
   which emptied the file before it was ever committed. It was written again in full, with the same text and the
   same changes, and checked with the greps above. Nothing committed was touched.
+
+## Publish-readiness pass (2026-11-26)
+
+- Run by an AI agent that wrote no module of this repo. The pass builds nothing new: it takes out of the repo what
+  points at the build's private notes, hardens the workflow file, times the demo again and settles the findings
+  left open for it, with no behaviour change. Nothing was pushed, no remote was added, no tag was moved and no
+  history was rewritten.
+- Ids such as D26 and D34 "in the planning notes", plan step numbers such as "Plan section (d) step 5", and "the
+  build rules" refer to the decision log and the run plan of the build, both kept outside this repo. The build
+  spec, cited by section and criterion number throughout this file, is kept outside this repo too. "Plan point
+  P1" to "P19" refer to the module build plan, whose table of those points is copied in PUB2.
+- Before any edit, at `785f368`, with free memory read before each run:
+  - `.\mvnw.cmd -B "-DargLine=-Xmx512m" verify` with `MAVEN_OPTS` set to `-Xmx512m` gave BUILD SUCCESS and
+    `Tests run: 95, Failures: 0, Errors: 0, Skipped: 1`.
+  - `java src\main\java\lab\Main.java counts` gave 4850 Java lines in 94 files (cap 4850). It is run directly,
+    because `demo.cmd` passes `demo` before any argument it is given.
+  - `.\demo.cmd` exited 0 with 48 lines. Its output and `report/index.html` were saved outside the repo for the
+    comparison at the end.
+
+### PUB1. The build plan is kept outside the repo (2026-11-26)
+
+- `docs/BUILD_PLAN.md`, the module plan the engineering manager agent wrote (M1), was copied to a private store
+  outside this repo from the committed blob (`git show HEAD:docs/BUILD_PLAN.md` at `785f368`), with a header added
+  above the copied text. `cmp` of the copied part against the blob found no difference. The file was then removed
+  with `git rm`. It was the only file under `docs/`, so that folder is gone too. The plan stays in the git history
+  and in the local tags `checks-frozen`, `planted-registered`, `round1` and `round2`; whether that history is
+  rewritten before any push is for Alex to decide.
+- Every reference to it was changed, 6 in this file and 1 in the README:
+  1. B3 and M1 say where the module list is. They now name the build plan, kept outside this repo, and M1 points
+     to PUB2 for the table of points P1 to P19.
+  2. F3, Z4 and T1 record what the separation copy held, or what its author read, at the time. Each now says "the
+     build plan (in the repo then, kept outside it since the publish-readiness pass)", so the separation record
+     keeps its meaning. W11, which argues from the same record, says the same of "the build plan". Only those
+     sentences were rewrapped.
+  3. README "How the lab itself was tested": the bullet on what the copy held adds one sentence, that the build
+     plan was in the repo then and is kept outside it now. No test reads that section.
+- The nine Java comments that cite a plan point (in `RuleChecks`, `Probe`, `ReceiverHttpServer`,
+  `IdempotencyStore`, `FaultSchedule`, `ProbeCommandTest`, `FaultScheduleTest` and `BodyHmacSchemeStubTest`) are
+  unchanged, and so are the plan points cited in `RULES.md` and `SCHEMES.md`. They resolve to PUB2. No Java file
+  changed for this entry.
+
+### PUB2. Points the build plan fixed, P1 to P19 (2026-11-26)
+
+Copied from section 2 of the build plan ("Points the spec leaves open, fixed here"), so that every "plan point"
+in the code comments, `RULES.md`, `SCHEMES.md` and this file resolves inside the repo. The rows are as the plan
+wrote them on 2026-11-22, except that the word "tonight" is gone: the lead-in now says "the manager's call", and
+P4 "a page read during the build". Later entries changed two points, and their rows are left as written: Z2
+removed the second correct receiver that P10 mentions, and W7 moved the two-thread version of ID5 from the JUnit
+test into the catalogue check (P14).
+
+These keep the modules consistent. Each is the manager's call, not a statement from any provider's docs.
+
+| Id | Point | Fixed as |
+|---|---|---|
+| P1 | Scheme names | `name()` returns `timestamped-hex` and `timestamped-base64`. `lab.sig.Schemes.byName(String)` looks one up. |
+| P2 | Header name | `headerName()` returns a generic lab name (use `X-Lab-Signature` for both schemes). The names the providers use go in `SCHEMES.md` only. No other class writes a header name as a literal: it asks the scheme. |
+| P3 | Header keys in a `Delivery` | Lower case. A receiver looks up `scheme.headerName().toLowerCase(Locale.ROOT)`. The HTTP adapter lower-cases names as it copies them. |
+| P4 | Tolerance edge | `now - t > tolerance` is TIMESTAMP_TOO_OLD. `t - now > tolerance` is TIMESTAMP_IN_FUTURE. A timestamp exactly at the edge is VALID. `SCHEMES.md` states this as the lab's choice unless a page read during the build says otherwise. The Python cross-check uses the same rule. |
+| P5 | HMAC key | The UTF-8 bytes of the secret string. `sign` writes one `v1` entry per secret, in the order given. |
+| P6 | Event JSON | Compact, keys in this order: `id`, `type`, `object_id`, `note_id`, `created`. `note_id` is JSON null unless the type is `order.note_added`. `EventCodec.decode` accepts any `type` string (rule R11 needs unknown types to decode). |
+| P7 | Unpaid order | Its timeline is created, note A, note B. It is not paid, shipped or delivered. |
+| P8 | Re-spaced body | The body is re-spaced first and then signed, and the same bytes are delivered. It is a valid delivery (2xx). A body changed after signing is the tampered case (4xx). |
+| P9 | `accept` and `drain` | `accept` verifies the raw bytes, then parses, then stores the event in an in-memory inbox and returns. `drain` applies the inbox in arrival order and empties it. `state()` shows drained events only. A body that fails to parse after a valid signature is REJECTED with a 4xx and changes nothing. |
+| P10 | How receivers are judged | By status class (2xx or 4xx) and by `OrderBook` state. No check reads `Outcome`, `reason` or the exact status code, so the two correct receivers may differ there. |
+| P11 | Planted classes reuse the reference receiver | `ReferenceReceiver` is not final and is built from small protected steps (verify, parse, duplicate test, record, apply one event), so a class written later can override one step and hold only its own fault (spec section 8, step 2). |
+| P12 | Check ids | `R1` to `R13` (one check per receiver rule, and the `rule` field holds the same id), `I1` to `I6` (seeded invariants), `VEC-HEX` and `VEC-B64` (vector checks), `ID1` to `ID7` (idempotency). R7 is the check over all arrival orders of the six-event timeline, R5 is the twin check, R6 is the real-repeat check. `PermutationTest` and `RepeatAndTwinTest` run those checks. There is no second copy. |
+| P13 | Where checks live | Every check, the reference model and the lab run live under `src/main/java/lab/check`. After module 6 is committed nothing under that folder or under `vectors/` changes until round 1 is recorded (criterion 14). Modules 7 and 8 do not touch either folder. |
+| P14 | ID5 in the catalogue | The catalogue check makes the nested call: the operation itself calls `execute` again with the same key and must get IN_PROGRESS_CONFLICT. That needs no thread in the main tree. The JUnit test adds the two-thread version with latches. The store runs the operation outside its lock. |
+| P15 | Key expiry edge | A saved key is gone when `now - savedAt >= ttlSec`. `RULES.md` says expiry at exactly 24 hours is the lab's choice. |
+| P16 | Careless receiver in the demo | `PlantedCatalogue.careless()` returns an `Optional<Planted>`. It is empty until the planted work is registered. The reports print `not registered yet` in that column while it is empty. |
+| P17 | Planted register files | `planted/REGISTER.csv` has the header `id,description,authoring,equivalent_reason`. `planted/PREDICTIONS.csv` has the header `id,predicted,predicted_checks`. No commas inside a field. Module 7 commits both with the header row only. Zero rows means "0 planted items registered". |
+| P18 | `probe` argument checks | In this order: unknown option (exit 2), secret variable not set (exit 2, its own message), host not loopback (exit 2, `refused: host is not loopback`), then the run. The host is read from the URL text. No address lookup is made. |
+| P19 | Rejected deliveries in the schedule | A delivery the receiver must reject carries content that would change the state if it were applied by mistake (for example a paid event for an order that is otherwise unpaid). Then invariants I1 to I3 can see the mistake. |

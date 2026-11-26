@@ -149,7 +149,8 @@ the tolerance. A JUnit test pins the file's SHA-256.
 - The checks were frozen at the local tag `checks-frozen` before any planted receiver was written. The planted
   receivers were written after the checks were frozen (tag order), by a separate agent that worked in a copy of
   the repo without the checks, the tests and the vectors, and was instructed not to read them. That copy still
-  held the decision log and the build plan, which describe the checks in prose (`DECISIONS.md` T1).
+  held the decision log and the build plan, which describe the checks in prose (`DECISIONS.md` T1). The build
+  plan was in the repo then and is kept outside it now (`DECISIONS.md` PUB1).
 - That separation had gaps. Before making the copy, the agent read the decision log and the build plan in the
   original folder and listed its git state and folders there. In the copy, `git diff --stat` showed it the
   names and line counts of the deleted check, test and vector files. After its files were copied back, it ran
