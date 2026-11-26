@@ -1774,3 +1774,16 @@ These keep the modules consistent. Each is the manager's call, not a statement f
 - PUB3 as first committed said the README lost "two lines". It was one short paragraph, and PUB3 now says so.
 - Kept, with Alex to decide: the README role line and the lead-in above it that marks it a draft, and the "What
   this shows" list on the first screen.
+
+### PUB5. The drill test message names no missing file (2026-11-26)
+
+- The `@Disabled` text of `BodyHmacSchemeStubTest`, the one skipped test, named Alex and pointed readers at drill
+  1 of the cheat sheet, which is not in the repo (PUB3). Only the string literal changed, to "A practice exercise
+  left unimplemented on purpose.". It stays on line 32, so no counted line was added or removed. No other change:
+  the class comment ("Drill 1, kept skipped") and the three vectors in its comments are as they were.
+- G5 says the test is disabled with the exact text of spec section 11. That was true when it was written and is
+  left as recorded; since this pass the text is the one above. README "Not yet covered" ("A body-only scheme, left
+  as an exercise") still holds.
+- `java src\main\java\lab\Main.java counts` after the edit printed the same bytes as before the pass (`fc /b`):
+  4850 Java lines in 94 files, longest line 120 characters, largest class 173 lines. So the README numbers block
+  and its drift test still hold. Free memory was read before the run.

@@ -29,7 +29,7 @@ class BodyHmacSchemeStubTest {
     //    expect NO_MATCHING_SIGNATURE
 
     @Test
-    @Disabled("Left for Alex to write by hand: a body-only sha256=hex scheme. See CHEAT_SHEET.md, drill 1.")
+    @Disabled("A practice exercise left unimplemented on purpose.")
     void bodyOnlySchemeVerifiesTheThreeVectors() {
     }
 }
