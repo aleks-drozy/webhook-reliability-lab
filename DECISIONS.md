@@ -1014,7 +1014,7 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - `demo --open` is still not exercised, because it would open a browser on this machine.
 - Scratch folders outside the repo are left for the reviewers: `C:\scratch\webhook-m2\pages` (the doc page
   copies, K1) and the probe and measurement folders of modules 5 and 6.
-- The project notes in the planning vault were not updated: this build writes only to the repo and to
+- The project notes kept outside this repo were not updated: this build writes only to the repo and to
   `C:\scratch`.
 
 ## Planted receivers (testing team, defect author)
@@ -1638,8 +1638,8 @@ No Java, test, data or evidence file changed in this pass, so the line count and
 - The answer to the question about a provider with no event id says the alternate receiver was cut (Z2). The
   spec's draft answer pointed to that receiver.
 - Provider names appear in the hard questions and in the checklist, as spec section 13 writes them, and only as
-  references to the providers' public docs. The checklist item about reading a real job posting first does not
-  name the company: the plan's conditions allow no target company name in any repo except as a doc citation.
+  references to the providers' public docs. One checklist item names no company: the build's rules allow a
+  company name in the repo only as a doc citation.
 - The drills warn that the repo sits on the enforced cap, so any added line fails `StructureTest` until Alex
   decides Z3.
 - Every figure in its section 7 was printed by a command in this pass, listed beside it, except the cold-cache
@@ -1743,8 +1743,8 @@ These keep the modules consistent. Each is the manager's call, not a statement f
   committed blob (`git show HEAD:CHEAT_SHEET.md` at `16320b9`, the same blob as at `785f368`), with a header added
   above the copied text. `cmp` of the copied part against the blob found no difference. The file was then removed
   with `git rm`. It is in no tag, because it was written after `round2`, and it stays in the git history.
-- README "How to run" lost the two lines that pointed readers at the cheat sheet (X1). No other README line named
-  it, and no test reads that section.
+- README "How to run" lost the short paragraph that pointed readers at the cheat sheet (X1). No other README line
+  named it, and no test reads that section.
 - In this file, each of the 6 places that named `CHEAT_SHEET.md` now says "the cheat sheet":
   1. G7, the grep that printed "No such file" for it before it was written.
   2. Z5 and W12, which left it to a later pass.
@@ -1756,3 +1756,21 @@ These keep the modules consistent. Each is the manager's call, not a statement f
   the repo only.
 - The `@Disabled` text that named the cheat sheet is PUB5. The other mentions of "the cheat sheet" in this file
   name no path: they record who was to write it, when it was written and what it says.
+
+### PUB4. Wording that pointed at the private notes (2026-11-26)
+
+- The publish wording check (the patterns typed on the command line only, never written into the repo) was run
+  over every tracked file. Apart from the build plan (PUB1), the cheat sheet (PUB3) and the drill message (PUB5),
+  it found two places, each changed here:
+  1. Z5 named the private store of the build's planning notes. It now says "the project notes kept outside this
+     repo".
+  2. X2 described one checklist item of the cheat sheet, and the rule that keeps a company name out of it, in
+     words the check flags. It now says one checklist item names no company, because the build's rules allow a
+     company name in the repo only as a doc citation.
+- Every other match is an ordinary word in its context and is left as it is.
+- A company-name check over every tracked file found only the providers whose public docs the lab is built
+  against: README "Sources", `RULES.md`, `SCHEMES.md`, `evidence/traceability.csv`, `Rules.java`, and K1 and K2
+  of this file. They are the subject of the work and stay.
+- PUB3 as first committed said the README lost "two lines". It was one short paragraph, and PUB3 now says so.
+- Kept, with Alex to decide: the README role line and the lead-in above it that marks it a draft, and the "What
+  this shows" list on the first screen.
