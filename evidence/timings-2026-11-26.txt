@@ -1,0 +1,50 @@
+Timings: webhook-reliability-lab, the demo timed again on 2026-11-26
+
+Measured on 2026-11-26 by the AI agent that ran the publish-readiness pass. Written as ASCII by a shell
+here-document in Git Bash, not by a PowerShell redirect. Every figure below was printed by a command run in
+a fresh clone of this repo. evidence/timings.txt, measured on 2026-11-22, is left as it was.
+
+Protocol
+- The demo is timed four times: the first run, then the median of the next three.
+- A one-line Java program is timed three times in the same session as a baseline for starting a JVM.
+- Free memory is read just before each timed run. A run starts only at 1,536 MB free or more.
+
+Setup
+- Clone: git clone of this repo into C:\scratch\round4-webhook-reliability-lab-retime\clone, at commit
+  cfae41e. No report folder before run 1.
+- Machine: Microsoft Windows 11 Home 10.0.26200, 16 logical processors, 7,530 MB of memory, Windows
+  PowerShell 5.1.26100.9818, git 2.54.0.windows.1, core.autocrlf true.
+- Java: java -version printed java version "26.0.1" 2026-04-21.
+- Timer: PowerShell Measure-Command, TotalSeconds as printed. These are wall clock seconds and include
+  starting the JVM.
+- Free memory: (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024, rounded to whole MB.
+- Load: the machine was not idle. Other programs were open, a chat client among them, and the processor
+  load read just after the runs (Win32_Processor LoadPercentage) was 10 percent.
+
+Demo: .\demo.cmd in the clone root
+- Command: Measure-Command { $global:o = & .\demo.cmd }, then $LASTEXITCODE and the captured lines.
+- run 1 (first): 29.1553769 s, exit 0, free memory 1798 MB before the run
+- run 2: 27.3147986 s, exit 0, free memory 1735 MB before the run
+- run 3: 25.0225182 s, exit 0, free memory 1757 MB before the run
+- run 4: 24.3911618 s, exit 0, free memory 1814 MB before the run
+- Median of runs 2 to 4: 25.0225182 s.
+- Each run printed 48 lines, and the last line was report/index.html. Each run's output was the same, line
+  for line, as the demo output saved before the publish-readiness pass at commit 785f368, apart from the
+  loopback port numbers, which change on every run.
+
+Baseline: java Hello.java, a program that prints one line, in a folder outside the clone
+- Command: Measure-Command { $global:o = & java Hello.java }
+- run 1: 0.9436103 s, exit 0, free memory 1816 MB before the run
+- run 2: 0.9206123 s, exit 0, free memory 1816 MB before the run
+- run 3: 0.9345211 s, exit 0, free memory 1817 MB before the run
+- Median: 0.9345211 s.
+
+Reading
+- The median of 25.0 s, and the first run of 29.2 s, are under the 30 seconds that the build spec's
+  acceptance criterion 2 asks for. The first run is under it by less than a second.
+- The median is above the 14.78 s of evidence/timings.txt. The load named under Setup may account for part
+  of the gap; these runs do not separate the causes. This is not a figure for an idle machine.
+
+Not covered by these runs
+- The GitHub Actions workflow in .github/workflows/ci.yml has not been run. No figure here is from CI.
+- The Ubuntu leg of the workflow and Temurin 25. Every run above was on Windows with JDK 26.0.1.

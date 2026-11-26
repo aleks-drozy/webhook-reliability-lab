@@ -63,12 +63,13 @@ Demo needs JDK 22 or newer. The build compiles at release level 21.
 
 | What | Windows (PowerShell) | Other systems | Measured time |
 |---|---|---|---|
-| Demo | `.\demo.cmd` | `./demo.sh` | 14.8 s on the build machine, from a clean clone; it depends on load |
+| Demo | `.\demo.cmd` | `./demo.sh` | 25.0 s on the build machine, the median of three runs after a first run of 29.2 s, from a clean clone; it depends on load |
 | Full tests | `.\mvnw.cmd -B verify` | `./mvnw -B verify` | 32.4 s to 38.3 s with a warm Maven cache, 57.3 s with an empty one |
 | Python cross-check | `python -I tools\check_vectors.py vectors\vectors.tsv` | `python3 -I tools/check_vectors.py vectors/vectors.tsv` | 0.17 s on the build machine |
 
-The times come from one clean-clone rehearsal on the Windows build machine. Each is listed with its command in
-`evidence/timings.txt`.
+The demo time is from 2026-11-26, with other programs open, and is listed with its commands in
+`evidence/timings-2026-11-26.txt`. On 2026-11-22 the demo took 14.8 s. The other times come from one clean-clone
+rehearsal on the Windows build machine on 2026-11-22. Each is listed with its command in `evidence/timings.txt`.
 
 The demo runs from source with the JDK alone: no Maven, no network. It prints the fault matrix, the invariants,
 the receivers broken on purpose, the idempotency rules and a loopback HTTP run, and ends with

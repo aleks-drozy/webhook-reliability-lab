@@ -1817,3 +1817,25 @@ These keep the modules consistent. Each is the manager's call, not a statement f
   because their inputs were not read at source. Moving to them is left to whoever first runs the workflow.
 - The workflow has still not run, and nothing in this repo may say it has. README "CI" still says "It has not
   been run."
+
+### PUB7. The demo timed again (2026-11-26)
+
+- Acceptance criterion 2 of the spec asks for the demo in under 30 seconds. The clean-clone rehearsal timed it at
+  14.78 s on 2026-11-22 (E3). The acceptance check that evening, recorded outside this repo, timed it at 93 to
+  116 s, when the machine was overloaded and another project's demo was about ten times slower than that
+  afternoon, and recorded the criterion as failed.
+- The demo was timed again in a fresh clone at `cfae41e`, with free memory read before each run: the first run,
+  then the median of the next three, beside a one-line Java baseline timed three times. The figures, the
+  commands and the machine's state are in the new file `evidence/timings-2026-11-26.txt`, written as ASCII with
+  the same LF line ends as `evidence/timings.txt`, which is unchanged.
+- First run 29.2 s, then a median of 25.0 s over the next three. The baseline's median was 0.9 s. Every run
+  exited 0 and printed the same 48 lines as the demo before this pass, apart from the loopback port numbers.
+- The median is under 30 s, so criterion 2 is recorded as passing on this re-time. The margin is small: the
+  first run was under the limit by less than a second. The machine was not idle (other programs were open, a
+  chat client among them, and the processor load read just after the runs was 10 percent), so the runs do not
+  show how much of the gap to the 14.78 s of 2026-11-22 comes from that load.
+- The compile-once demo was not ported, because the median is under 30 s. `demo.cmd`, `demo.sh` and the README
+  sentence "The demo runs from source with the JDK alone" are unchanged.
+- README "How to run": the Demo row now gives the 2026-11-26 figures, and the sentence under the table cites the
+  new file and keeps the 14.8 s of 2026-11-22. No test reads that table.
+- Not done: a re-time on an idle machine. No program was closed for these runs.
