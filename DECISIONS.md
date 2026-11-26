@@ -1787,3 +1787,33 @@ These keep the modules consistent. Each is the manager's call, not a statement f
 - `java src\main\java\lab\Main.java counts` after the edit printed the same bytes as before the pass (`fc /b`):
   4850 Java lines in 94 files, longest line 120 characters, largest class 173 lines. So the README numbers block
   and its drift test still hold. Free memory was read before the run.
+
+### PUB6. Workflow actions pinned to commit ids (2026-11-26)
+
+- `.github/workflows/ci.yml` now names each action by the full 40-character commit id of the newest release tag
+  in the major version it used before, with that tag in a comment:
+  - `actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0`
+  - `actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0`
+  - `actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0`
+  - `actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0`
+- The ids come from `git ls-remote https://github.com/actions/<name> "refs/tags/v*"`, run at 19:51 on
+  2026-11-26. That is a read-only listing of public tags; no account or token was used. Sorted by version, those
+  four are the newest full tags of their majors. None of them is an annotated tag (the listing has no `^{}` line
+  for them), so the id listed is the commit the tag names. The moving major tags (`v6` of checkout, `v5` of
+  setup-java, `v6` of setup-python and `v6` of upload-artifact) pointed at the same four commits that day. They
+  can move later; the pinned ids do not.
+- The checkout step sets `persist-credentials: false`, so the job token is not left in the clone's git config.
+  No step pushes.
+- The `build` job sets `timeout-minutes: 30`. GitHub's default is 360 minutes, and every build timed in
+  `evidence/timings.txt` took under a minute, so a hung step stops after half an hour.
+- `permissions: contents: read` was already at the top of the file. The upload step needs no more.
+- The runner labels, the matrix, the steps and their order are unchanged. B3 and E1 record the major tags as
+  they were then, and are left as recorded.
+- This settles B3 and the line in E1 that `actions/setup-python@v6` was not listed at source: its tags were listed
+  for this entry, and `v6` named the same commit as `v6.3.0`. The last sentence of README "CI", which said one
+  action tag was not checked at source, now says each action is pinned to the commit id of a release tag that was
+  listed at source.
+- Newer majors exist (checkout v7, setup-java v6, setup-python v7, upload-artifact v7). They are not chosen,
+  because their inputs were not read at source. Moving to them is left to whoever first runs the workflow.
+- The workflow has still not run, and nothing in this repo may say it has. README "CI" still says "It has not
+  been run."

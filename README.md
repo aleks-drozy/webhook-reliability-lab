@@ -308,8 +308,8 @@ A workflow file is included at `.github/workflows/ci.yml`. It has not been run.
 
 A local rehearsal on the Windows build machine built a fresh clone with both wrappers, `bash ./mvnw -B verify` in
 Git Bash and `.\mvnw.cmd -B verify` in PowerShell, and the PowerShell build was green five times in a row
-(`evidence/timings.txt`). It does not cover the Ubuntu leg of the workflow, Temurin 25 or a GitHub runner. One
-action tag in the file was not checked at source (`DECISIONS.md` B3).
+(`evidence/timings.txt`). It does not cover the Ubuntu leg of the workflow, Temurin 25 or a GitHub runner. Each
+action in the file is pinned to the commit id of a release tag that was listed at source (`DECISIONS.md` PUB6).
 
 ## Licence
 
