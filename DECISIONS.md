@@ -920,7 +920,7 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
 - `MVN "-Dtest=Ascii*Test" test`: 2 tests, 0 failures.
   `MVN "-Dtest=ReadmeBlocksTest,ReadmeFirstScreenTest,FixturePathCaseTest" test`: 4 tests, 0 failures.
 - The three greps of criterion 21 in Git Bash matched nothing. The third one also printed "No such file" for
-  `CHEAT_SHEET.md` and `evidence`, which do not exist yet. The reflection grep and the `Thread.sleep` grep of
+  the cheat sheet and `evidence`, which did not exist yet. The reflection grep and the `Thread.sleep` grep of
   criteria 24 and 10 matched nothing.
 
 ## Size checkpoint after module 8
@@ -1010,7 +1010,7 @@ Two more levers are measured here for whoever decides. Neither is applied, becau
   `planted/PREDICTIONS.csv`, round 1 and the criterion 15 test (testing team); the planted runs in
   `HttpProbeTest` and the README part on how the lab was tested (testing team, after round 1); the three reviews
   and the adversarial review, including K2 (text addressed to AI agents on four pages); `evidence/timings.txt`,
-  the clean-clone run, five green runs and the cold-cache time (DevOps); `CHEAT_SHEET.md` (last).
+  the clean-clone run, five green runs and the cold-cache time (DevOps); the cheat sheet (last).
 - `demo --open` is still not exercised, because it would open a browser on this machine.
 - Scratch folders outside the repo are left for the reviewers: `C:\scratch\webhook-m2\pages` (the doc page
   copies, K1) and the probe and measurement folders of modules 5 and 6.
@@ -1499,7 +1499,7 @@ under 4850 (W6). Each is a README limit now.
 
 - For the orchestrator: round 1b, which needs the separate planted-receiver author and cannot be the agent that
   fixed this review; the DevOps pass with `evidence/timings.txt`, the clean clone, five green runs and the
-  cold-cache time; and `CHEAT_SHEET.md`, written last from the finished code. Until it exists, the stub test's
+  cold-cache time; and the cheat sheet, written last from the finished code. Until it exists, the stub test's
   `@Disabled` text points to a file not yet written, and the criterion 21 grep names a missing file. The cheat
   sheet should walk the ID5 check in `IdemChecks`, which now holds the two threads and the latch.
 - For Alex before any push: every commit, this pass's included, carries his git name and personal email as
@@ -1623,15 +1623,15 @@ No Java, test, data or evidence file changed in this pass, so the line count and
 - The role line is the text of D26 in the planning notes, word for word, now on one line. Before, a draft marker
   sat above it in an HTML comment, which does not show on a rendered page. It now has a visible line above it:
   "Role line, a draft for Alex to confirm or rewrite before anything is pushed".
-- One line in "How to run" points to `CHEAT_SHEET.md`.
+- One line in "How to run" pointed to the cheat sheet. The publish-readiness pass removed it again (PUB3).
 
 ### X2. The cheat sheet (2026-11-22)
 
-- `CHEAT_SHEET.md` follows spec section 13 and adds what the brief for this pass asked for: a step-by-step account
-  in plain words, a glossary, the numbers with the command behind each, and what the lab does not do. Its stories
-  come from `git log` and this file: the three the spec names (raw body, twins and real repeats, testing the tests,
-  with the review and round 2), and two from the build log (the restart after the usage limit, C6, and the line
-  cap, F1, F2, Z2 and Z3).
+- The cheat sheet (in the repo then, kept outside it since the publish-readiness pass) follows spec section 13
+  and adds what the brief for this pass asked for: a step-by-step account in plain words, a glossary, the numbers
+  with the command behind each, and what the lab does not do. Its stories come from `git log` and this file: the
+  three the spec names (raw body, twins and real repeats, testing the tests, with the review and round 2), and
+  two from the build log (the restart after the usage limit, C6, and the line cap, F1, F2, Z2 and Z3).
 - The core walk follows the code as it is now. W7 moved the two threads of ID5 into `IdemChecks`, with one latch,
   where the spec speaks of a two-thread test with latches. The cheat sheet walks the check and names the test that
   shows a blocking store fails without hanging.
@@ -1660,7 +1660,7 @@ No Java, test, data or evidence file changed in this pass, so the line count and
   after these files were written and before the commit; the commit message gives its result.
 - The greps of criterion 21 matched nothing, and the two files hold no byte at or above 128 and no control
   character.
-- A slip in this pass: a scratch Python edit opened `CHEAT_SHEET.md` for writing before its encoding step failed,
+- A slip in this pass: a scratch Python edit opened the cheat sheet for writing before its encoding step failed,
   which emptied the file before it was ever committed. It was written again in full, with the same text and the
   same changes, and checked with the greps above. Nothing committed was touched.
 
@@ -1736,3 +1736,23 @@ These keep the modules consistent. Each is the manager's call, not a statement f
 | P17 | Planted register files | `planted/REGISTER.csv` has the header `id,description,authoring,equivalent_reason`. `planted/PREDICTIONS.csv` has the header `id,predicted,predicted_checks`. No commas inside a field. Module 7 commits both with the header row only. Zero rows means "0 planted items registered". |
 | P18 | `probe` argument checks | In this order: unknown option (exit 2), secret variable not set (exit 2, its own message), host not loopback (exit 2, `refused: host is not loopback`), then the run. The host is read from the URL text. No address lookup is made. |
 | P19 | Rejected deliveries in the schedule | A delivery the receiver must reject carries content that would change the state if it were applied by mistake (for example a paid event for an order that is otherwise unpaid). Then invariants I1 to I3 can see the mistake. |
+
+### PUB3. The cheat sheet is kept outside the repo (2026-11-26)
+
+- `CHEAT_SHEET.md`, the study notes the docs pass wrote last (X2), was copied to the same private store from the
+  committed blob (`git show HEAD:CHEAT_SHEET.md` at `16320b9`, the same blob as at `785f368`), with a header added
+  above the copied text. `cmp` of the copied part against the blob found no difference. The file was then removed
+  with `git rm`. It is in no tag, because it was written after `round2`, and it stays in the git history.
+- README "How to run" lost the two lines that pointed readers at the cheat sheet (X1). No other README line named
+  it, and no test reads that section.
+- In this file, each of the 6 places that named `CHEAT_SHEET.md` now says "the cheat sheet":
+  1. G7, the grep that printed "No such file" for it before it was written.
+  2. Z5 and W12, which left it to a later pass.
+  3. X1, the README pointer. It now says this pass removed that line again.
+  4. X2, which says what the cheat sheet holds. It now says it was in the repo then and is kept outside it since
+     this pass. Only that bullet was rewrapped.
+  5. X3, the slip that emptied it before it was first committed.
+- Criterion 22 of the spec lists `CHEAT_SHEET.md` among the files that exist. Since this pass that is met outside
+  the repo only.
+- The `@Disabled` text that named the cheat sheet is PUB5. The other mentions of "the cheat sheet" in this file
+  name no path: they record who was to write it, when it was written and what it says.

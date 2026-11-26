@@ -82,9 +82,6 @@ against the reference receiver), `idempotency`, `scoreboard`, `probe` (loopback 
 The Python file is a second implementation in Python of the signature check. It recomputes every vector with its
 own code. AI agents wrote both sides, so a pass shows that the two agree and nothing more.
 
-`CHEAT_SHEET.md` explains the lab in plain words: how it works, a glossary, the build's history, and what it does
-not do.
-
 ## Numbers
 
 Pasted from `java src/main/java/lab/Main.java counts`. `ReadmeBlocksTest` fails when this block and the command
