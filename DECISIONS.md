@@ -1839,3 +1839,45 @@ These keep the modules consistent. Each is the manager's call, not a statement f
 - README "How to run": the Demo row now gives the 2026-11-26 figures, and the sentence under the table cites the
   new file and keeps the 14.8 s of 2026-11-22. No test reads that table.
 - Not done: a re-time on an idle machine. No program was closed for these runs.
+
+### PUB8. Findings this pass settles, and the hand-offs as they stand (2026-11-26)
+
+- B3, and the line in E1, said `actions/setup-python@v6` was not listed at source. PUB6 settles both.
+- W12 left four items for the orchestrator, and W13 marks two of its rows that way ("cheat sheet, timings and
+  round 1b missing" and "cheat sheet missing, stub points to it"). Where each item stands now:
+  1. The DevOps pass with `evidence/timings.txt`, the clean clone, five green runs and the cold-cache time: done
+     on 2026-11-22 (E1 to E4).
+  2. The cheat sheet, written last from the finished code, with a walk through the ID5 check in `IdemChecks`:
+     done on 2026-11-22 (X2). It is kept outside this repo since this pass (PUB3).
+  3. The stub test's `@Disabled` text, which pointed to the cheat sheet: it names no file since this pass (PUB5).
+  4. Round 1b, harder planted receivers from a separate author (V2, V3): not run. It needs Java lines above the
+     enforced cap of 4850 (Z3, V3), so whether it is ever written is for Alex to decide together with the cap.
+- The criterion 21 grep of the spec names `CHEAT_SHEET.md` among the files it reads. Since this pass that file
+  is not in the repo, so the grep prints "No such file" for it again, as it did at G7.
+- The earlier hand-offs in T5, Z5 and V3 to later teams were closed by V1 to V7, W1 to W13, E1 to E4 and X1 to
+  X3, except round 1b above.
+- Still for Alex, as W12 said: the author field of every commit, this pass's included (history unchanged), the
+  line cap (Z3, W6) and whether `separate-copy` stands (W11). Also the README role line and the lead-in that
+  marks it a draft, the "What this shows" list, the first run of the workflow, a re-time of the demo on an idle
+  machine (PUB7), and whether the history is rewritten before any push: the build plan is still in it and in the
+  tags `checks-frozen`, `planted-registered`, `round1` and `round2`, and the cheat sheet, the old drill message
+  and the wording PUB4 changed are still in the history.
+
+### PUB9. Checks after the pass (2026-11-26)
+
+- At `18d77e0`, with free memory read before each run. Every reading was at or above the floor of 1,536 MB, so
+  no run waited.
+  - `.\mvnw.cmd -B "-DargLine=-Xmx512m" verify` with `MAVEN_OPTS` set to `-Xmx512m`: BUILD SUCCESS and
+    `Tests run: 95, Failures: 0, Errors: 0, Skipped: 1`, the same as before the pass. `StructureTest`,
+    `AsciiSourceTest`, `ReadmeBlocksTest` and `ReadmeFirstScreenTest` passed.
+  - `java src\main\java\lab\Main.java counts`: the same bytes as before the pass (`fc /b`), so still 4850 Java
+    lines in 94 files.
+  - `.\demo.cmd`: exit 0 with 48 lines. Its output and `report/index.html` are the same as before the pass apart
+    from the loopback port numbers, which change on every run (`fc /b` found only those bytes different, and the
+    output is the same size).
+- After the runs `git status --short` printed nothing (`report/` and `target/` are ignored), `git remote -v`
+  printed nothing, and the five local tags point where they did before the pass.
+- No tracked file has a byte at or above 128, so none has an en or em dash. The publish wording check, run again
+  over every tracked file, finds only ordinary words in their context, as PUB4 says, and the file names that PUB1
+  and PUB3 record.
+- The commit that adds this entry changes `DECISIONS.md` only.
