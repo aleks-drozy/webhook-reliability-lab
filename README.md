@@ -304,7 +304,8 @@ Built against the public API docs. Not affiliated with or endorsed by any provid
 
 ## CI
 
-A workflow file is included at `.github/workflows/ci.yml`. It has not been run.
+A workflow file is included at `.github/workflows/ci.yml`. Its first run on GitHub Actions, on 2026-11-30,
+passed on Ubuntu and Windows.
 
 A local rehearsal on the Windows build machine built a fresh clone with both wrappers, `bash ./mvnw -B verify` in
 Git Bash and `.\mvnw.cmd -B verify` in PowerShell, and the PowerShell build was green five times in a row

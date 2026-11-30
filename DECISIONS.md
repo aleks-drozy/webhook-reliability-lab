@@ -1881,3 +1881,11 @@ These keep the modules consistent. Each is the manager's call, not a statement f
   over every tracked file, finds only ordinary words in their context, as PUB4 says, and the file names that PUB1
   and PUB3 record.
 - The commit that adds this entry changes `DECISIONS.md` only.
+
+### Published (2026-11-30)
+
+- Alex decided on 2026-11-30 to publish the repo now and to learn it later. The README role line is confirmed as
+  written and its draft lead-in is removed. History, tags, branches and the author email are left as they are;
+  only `main` is pushed, to github.com/aleks-drozy, as a private copy first.
+- The workflow's first run on GitHub Actions passed on both legs, Ubuntu and Windows, and the repo was then made
+  public. The README line that said the workflow had not run now says so.
