@@ -53,9 +53,8 @@ receiver gives. A 2xx answer accepts a delivery and a 4xx answer rejects it.
 - Duplicate deliveries, which is what retries cause, plus twin events and out-of-order arrival.
 - Idempotency: an idempotency key store with one named check per rule.
 
-Role line, a draft for Alex to confirm or rewrite before anything is pushed:
-
-Commissioned and directed by Alex. Designed, written and tested by AI coding agents to his brief. Verified by the tests and the scoreboard in this repo.
+Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents. Verified by the tests and
+the scoreboard in this repo.
 
 ## How to run
 
